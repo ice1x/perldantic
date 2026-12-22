@@ -117,6 +117,7 @@ crates/perldantic-core/src/validators/validation_state.rs
 crates/perldantic-core/src/validators/with_default.rs
 crates/perldantic-core/src/value.rs
 docs/BENCHMARKS.md
+docs/COVERAGE.md
 docs/DIVERGENCES.md
 docs/MIGRATING_FROM_PYDANTIC.md
 docs/PLAN.md
