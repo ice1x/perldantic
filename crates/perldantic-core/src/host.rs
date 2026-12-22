@@ -325,3 +325,226 @@ impl fmt::Display for HostError {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::errors::ValLineError;
+    use crate::serializers::{SerializeError, UnexpectedValue};
+
+    #[derive(Debug)]
+    struct Shout;
+
+    impl HostFunction for Shout {
+        fn name(&self) -> &'static str {
+            "shout"
+        }
+
+        fn call(&self, _call: HostCall<'_>) -> Result<Value, HostError> {
+            Ok(Value::from("HEY"))
+        }
+    }
+
+    fn exception(message: &str) -> HostException {
+        HostException::new(message, message.to_string())
+    }
+
+    fn invalid_int() -> ValidationError {
+        let line = ValLineError::new(ErrorType::IntParsing { context: None }, Value::from("x"));
+        ValidationError::new("int", vec![line], InputType::Python, false)
+    }
+
+    fn types(error: ValError) -> Vec<String> {
+        match error {
+            ValError::LineErrors(lines) => {
+                lines.iter().map(|l| l.error_type.type_string()).collect()
+            }
+            other => panic!("not line errors: {other:?}"),
+        }
+    }
+
+    fn internal(error: ValError) -> CoreError {
+        match error {
+            ValError::InternalErr(error) => error,
+            other => panic!("not an internal error: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn functions_are_equal_when_they_are_the_same_function() {
+        let shout = Function::new(Shout);
+        assert_eq!(shout.clone(), shout);
+        assert_ne!(Function::new(Shout), shout);
+        assert_eq!(format!("{shout:?}"), "Function(Shout)");
+        assert_eq!(shout.name(), "shout");
+        assert_eq!(shout.host_id(), None);
+        let call = HostCall::Call {
+            args: vec![],
+            kwargs: Dict::new(),
+        };
+        assert_eq!(shout.call(call).unwrap(), Value::from("HEY"));
+    }
+
+    #[test]
+    fn host_exceptions_keep_their_payload() {
+        let died = exception("died at line 3");
+        assert_eq!(died.message(), "died at line 3");
+        assert_eq!(died.to_string(), "died at line 3");
+        assert_eq!(format!("{died:?}"), r#"HostException("died at line 3")"#);
+        assert_eq!(
+            died.payload().downcast_ref::<String>().unwrap(),
+            "died at line 3"
+        );
+        assert_eq!(died.clone(), died, "the same payload");
+        assert_ne!(exception("died at line 3"), died, "another payload");
+    }
+
+    #[test]
+    fn raised_exceptions_show_as_python_prints_them() {
+        let shown = |error: HostError| error.to_string();
+        assert_eq!(shown(HostError::Value("bad".into())), "ValueError: bad");
+        assert_eq!(
+            shown(HostError::Assertion("no".into())),
+            "AssertionError: no"
+        );
+        let mut context = Dict::new();
+        context.insert(Value::from("n"), Value::from(3_i64));
+        assert_eq!(
+            shown(HostError::Custom {
+                error_type: "too_many".into(),
+                message_template: "{n} is too many".into(),
+                context: Some(context),
+            }),
+            "PydanticCustomError: 3 is too many"
+        );
+        assert_eq!(
+            shown(HostError::Custom {
+                error_type: "too_many".into(),
+                message_template: "{n} is too many".into(),
+                context: None,
+            }),
+            "PydanticCustomError: {n} is too many",
+            "a template its context cannot fill is shown as it is"
+        );
+        assert_eq!(
+            shown(HostError::Known(ErrorType::IntParsing { context: None })),
+            "PydanticKnownError: Input should be a valid integer, unable to parse string as an integer"
+        );
+        assert!(
+            shown(HostError::Validation(invalid_int()))
+                .starts_with("ValidationError: 1 validation error for int")
+        );
+        assert_eq!(shown(HostError::Omit), "PydanticOmit: PydanticOmit()");
+        assert_eq!(
+            shown(HostError::UseDefault),
+            "PydanticUseDefault: PydanticUseDefault()"
+        );
+        assert_eq!(
+            shown(HostError::Core(CoreError::Type("not a dict".into()))),
+            "TypeError: not a dict"
+        );
+        assert_eq!(
+            shown(HostError::Serialization(SerializeError::Serialization(
+                "cannot".into()
+            ))),
+            "PydanticSerializationError: cannot"
+        );
+        assert_eq!(shown(HostError::Other(exception("died"))), "died");
+    }
+
+    #[test]
+    fn what_validator_functions_raise_becomes_validation_errors() {
+        let input = Value::from("x");
+        let convert = |error: HostError| error.into_val_error(&input);
+        assert_eq!(
+            types(convert(HostError::Value("bad".into()))),
+            ["value_error"]
+        );
+        assert_eq!(
+            types(convert(HostError::Assertion("no".into()))),
+            ["assertion_error"]
+        );
+        let custom = HostError::Custom {
+            error_type: "too_many".into(),
+            message_template: "too many".into(),
+            context: None,
+        };
+        assert_eq!(types(convert(custom)), ["too_many"]);
+        assert_eq!(
+            types(convert(HostError::Known(ErrorType::IntParsing {
+                context: None
+            }))),
+            ["int_parsing"]
+        );
+        assert_eq!(
+            types(convert(HostError::Validation(invalid_int()))),
+            ["int_parsing"]
+        );
+        assert!(matches!(convert(HostError::Omit), ValError::Omit));
+        assert!(matches!(
+            convert(HostError::UseDefault),
+            ValError::UseDefault
+        ));
+        let core = internal(convert(HostError::Core(CoreError::Type("t".into()))));
+        assert!(matches!(core, CoreError::Type(message) if message == "t"));
+        let host = internal(convert(HostError::Other(exception("died"))));
+        assert!(matches!(host, CoreError::Host(e) if e.message() == "died"));
+    }
+
+    #[test]
+    fn serialization_errors_in_validator_functions_abort_validation() {
+        let input = Value::from("x");
+        let core = HostError::Serialization(SerializeError::Core(CoreError::Key("k".into())));
+        assert!(matches!(
+            internal(core.into_val_error(&input)),
+            CoreError::Key(_)
+        ));
+        let unexpected = HostError::Serialization(SerializeError::UnexpectedValue(
+            UnexpectedValue::new_from_msg(Some("odd".into())),
+        ));
+        let error = internal(unexpected.into_val_error(&input));
+        assert!(
+            matches!(&error, CoreError::Value(message) if message == "PydanticSerializationUnexpectedValue: odd"),
+            "{error:?}"
+        );
+    }
+
+    #[test]
+    fn what_called_functions_raise_reaches_the_caller() {
+        let message = |error: HostError| match internal(error.into_call_error()) {
+            CoreError::Value(message) => message,
+            other => panic!("not a ValueError: {other:?}"),
+        };
+        assert_eq!(message(HostError::Value("bad".into())), "bad");
+        assert_eq!(message(HostError::Assertion("no".into())), "no");
+        assert_eq!(
+            message(HostError::Known(ErrorType::IntParsing { context: None })),
+            "PydanticKnownError: Input should be a valid integer, unable to parse string as an integer"
+        );
+        let custom = HostError::Custom {
+            error_type: "too_many".into(),
+            message_template: "too many".into(),
+            context: None,
+        };
+        assert_eq!(message(custom), "PydanticCustomError: too many");
+        assert_eq!(
+            message(HostError::Serialization(SerializeError::Serialization(
+                "cannot".into()
+            ))),
+            "PydanticSerializationError: cannot"
+        );
+        assert_eq!(
+            types(HostError::Validation(invalid_int()).into_call_error()),
+            ["int_parsing"]
+        );
+        assert!(matches!(HostError::Omit.into_call_error(), ValError::Omit));
+        assert!(matches!(
+            HostError::UseDefault.into_call_error(),
+            ValError::UseDefault
+        ));
+        let core = internal(HostError::Core(CoreError::Type("t".into())).into_call_error());
+        assert!(matches!(core, CoreError::Type(_)));
+        let host = internal(HostError::Other(exception("died")).into_call_error());
+        assert!(matches!(host, CoreError::Host(e) if e.message() == "died"));
+    }
+}
