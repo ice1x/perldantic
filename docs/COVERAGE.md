@@ -1,0 +1,56 @@
+# Test coverage
+
+Perldantic measures two things:
+
+- **Rust lines.** The core (`crates/perldantic-core`, `ffi`) counted under the Rust tests and the
+  Perl tests together. The Perl tests run the core through FFI and XS, and some of it, such as
+  `ffi/src/host_input.rs`, nothing else calls.
+- **Perl statements.** The modules in `lib/` under the Perl tests, measured with Devel::Cover.
+
+The target is 98% for both. The XS encoder (`Perldantic.xs`) is not measured.
+
+## Measuring
+
+```sh
+cd tools && python -m measure.coverage --out ../coverage
+```
+
+The run needs `cargo-llvm-cov`, the `llvm-tools` rustup component, and the distribution's build
+dependencies. It measures Perl only when Devel::Cover is installed. The *Coverage* job in
+`.github/workflows/ci.yml` runs it on every change and keeps the reports as an artifact.
+
+`tools/measure/coverage.py` works in a scratch copy of the working tree, so an instrumented build
+never mixes with a normal one. There it:
+
+1. builds the workspace with cargo-llvm-cov's instrumentation and runs
+   `cargo test --release --workspace --all-targets`;
+2. builds the distribution and runs `prove -b -r t/` against the core library that the test build
+   made, with Devel::Cover when it is installed;
+3. merges the profiles of both runs and reports them against the test binaries and that library.
+
+FFI::Build builds the core from `ffi/` alone, where cargo unifies features differently, so its
+library would not match the tests' build. Step 2 therefore replaces the library in `blib` with
+the one from the test build.
+
+It writes these files to `--out`:
+
+| File | What it is |
+|---|---|
+| `summary.md` | the totals |
+| `rust.txt` | per-file Rust coverage |
+| `rust.lcov` | Rust coverage for editors and other tools |
+| `perl.txt`, `perl-html/`, `cover_db/` | Devel::Cover's reports and database |
+
+llvm-cov warns that a few hundred functions "have mismatched data". These are generic functions
+that the test binaries instantiate differently. The warning is expected. Comparing the merged
+report with the library and the test binaries reported separately showed one file
+(`validators/mod.rs`) losing 3 lines.
+
+## What the report leaves out
+
+- dependencies and the standard library (`/.cargo/`, `/rustc/`);
+- the Rust test code itself (`/tests/`);
+- the Perl tests (`t/`) and the build helpers (`inc/`).
+
+Code that cannot be reached from any test is removed rather than excluded. Any exception is
+listed here with its reason.
