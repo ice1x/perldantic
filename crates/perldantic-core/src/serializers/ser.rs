@@ -1528,3 +1528,378 @@ impl<W: io::Write, F: Formatter> serde::ser::Serializer for NumberStrEmitter<'_,
         Err(invalid_number())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+    use std::net::Ipv4Addr;
+
+    use serde::ser::{SerializeMap, SerializeStruct};
+
+    use super::*;
+
+    fn write<T: Serialize + ?Sized>(value: &T) -> Result<String> {
+        let mut ser = PythonSerializer::new(Vec::new());
+        value.serialize(&mut ser)?;
+        Ok(String::from_utf8(ser.into_inner()).unwrap())
+    }
+
+    fn json<T: Serialize + ?Sized>(value: &T) -> String {
+        write(value).unwrap()
+    }
+
+    /// A number written as its digits, the way serde_json's arbitrary-precision numbers ask for.
+    struct Digits<T>(T);
+
+    impl<T: Serialize> Serialize for Digits<T> {
+        fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+            let mut number = serializer.serialize_struct(TOKEN, 1)?;
+            number.serialize_field(TOKEN, &self.0)?;
+            number.end()
+        }
+    }
+
+    /// A number struct with a field the token does not name.
+    struct NotDigits;
+
+    impl Serialize for NotDigits {
+        fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+            let mut number = serializer.serialize_struct(TOKEN, 1)?;
+            number.serialize_field("value", "1")?;
+            number.end()
+        }
+    }
+
+    /// A map with one entry, whatever the key.
+    struct Keyed<K>(K);
+
+    impl<K: Serialize> Serialize for Keyed<K> {
+        fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+            let mut map = serializer.serialize_map(Some(1))?;
+            map.serialize_entry(&self.0, &0)?;
+            map.end()
+        }
+    }
+
+    /// Bytes, which serde otherwise writes as a sequence.
+    struct Bytes(&'static [u8]);
+
+    impl Serialize for Bytes {
+        fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+            serializer.serialize_bytes(self.0)
+        }
+    }
+
+    /// A key written from its Display form.
+    struct Shown(u32);
+
+    impl Serialize for Shown {
+        fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+            serializer.collect_str(&format_args!("#{}", self.0))
+        }
+    }
+
+    #[derive(Serialize)]
+    struct Unit;
+
+    #[derive(Serialize)]
+    struct Wrapper(i8);
+
+    #[derive(Serialize)]
+    struct Pair(i16, i32);
+
+    #[derive(Serialize)]
+    struct Order {
+        id: u32,
+        note: Option<String>,
+    }
+
+    #[derive(Serialize)]
+    enum Shape {
+        Point,
+        Circle(f64),
+        Rect(u8, u16),
+        Box { w: u32, h: u64 },
+        Nothing(),
+        Hollow {},
+    }
+
+    #[test]
+    fn integers() {
+        assert_eq!(json(&-5_i8), "-5");
+        assert_eq!(json(&-300_i16), "-300");
+        assert_eq!(json(&-70_000_i32), "-70000");
+        assert_eq!(json(&i64::MIN), "-9223372036854775808");
+        assert_eq!(json(&255_u8), "255");
+        assert_eq!(json(&65_535_u16), "65535");
+        assert_eq!(json(&u32::MAX), "4294967295");
+        assert_eq!(json(&u64::MAX), "18446744073709551615");
+        assert_eq!(json(&u128::MAX), "340282366920938463463374607431768211455");
+    }
+
+    #[test]
+    fn floats_write_nan_and_infinity_as_python_does() {
+        assert_eq!(json(&1.5_f32), "1.5");
+        assert_eq!(json(&f32::NAN), "NaN");
+        assert_eq!(json(&f32::INFINITY), "Infinity");
+        assert_eq!(json(&f32::NEG_INFINITY), "-Infinity");
+        assert_eq!(json(&2.25_f64), "2.25");
+        assert_eq!(json(&f64::NAN), "NaN");
+        assert_eq!(json(&f64::INFINITY), "Infinity");
+        assert_eq!(json(&f64::NEG_INFINITY), "-Infinity");
+    }
+
+    #[test]
+    fn strings_are_escaped() {
+        assert_eq!(json(&'é'), "\"é\"");
+        assert_eq!(json("plain"), "\"plain\"");
+        assert_eq!(
+            json("q\"b\\n\nt\tr\rb\u{8}f\u{c}c\u{1}end"),
+            r#""q\"b\\n\nt\tr\rb\bf\fc\u0001end""#
+        );
+        assert_eq!(json("\n"), r#""\n""#, "an escape at the end");
+    }
+
+    #[test]
+    fn bytes_none_and_unit() {
+        assert_eq!(json(&Bytes(&[1, 2, 255])), "[1,2,255]");
+        assert_eq!(json(&None::<i32>), "null");
+        assert_eq!(json(&Some(3)), "3");
+        assert_eq!(json(&()), "null");
+        assert_eq!(json(&Unit), "null");
+        assert_eq!(json(&Wrapper(-1)), "-1");
+    }
+
+    #[test]
+    fn sequences() {
+        assert_eq!(json(&Vec::<i32>::new()), "[]");
+        assert_eq!(json(&vec![1, 2, 3]), "[1,2,3]");
+        assert_eq!(json(&(1_u8, "a", true)), r#"[1,"a",true]"#);
+        assert_eq!(json(&Pair(1, 2)), "[1,2]");
+        let mut ser = PythonSerializer::new(Vec::new());
+        let seq = (&mut ser).serialize_seq(None).unwrap();
+        serde::ser::SerializeSeq::end(seq).unwrap();
+        assert_eq!(ser.into_inner(), b"[]", "a sequence of unknown length");
+    }
+
+    #[test]
+    fn enums_are_externally_tagged() {
+        assert_eq!(json(&Shape::Point), r#""Point""#);
+        assert_eq!(json(&Shape::Circle(1.5)), r#"{"Circle":1.5}"#);
+        assert_eq!(json(&Shape::Rect(1, 2)), r#"{"Rect":[1,2]}"#);
+        assert_eq!(json(&Shape::Box { w: 3, h: 4 }), r#"{"Box":{"w":3,"h":4}}"#);
+        assert_eq!(json(&Shape::Nothing()), r#"{"Nothing":[]}"#);
+        assert_eq!(json(&Shape::Hollow {}), r#"{"Hollow":{}}"#);
+    }
+
+    #[test]
+    fn maps_and_structs() {
+        assert_eq!(json(&BTreeMap::<String, i32>::new()), "{}");
+        let map = BTreeMap::from([("a".to_string(), 1), ("b".to_string(), 2)]);
+        assert_eq!(json(&map), r#"{"a":1,"b":2}"#);
+        let order = Order { id: 7, note: None };
+        assert_eq!(json(&order), r#"{"id":7,"note":null}"#);
+    }
+
+    #[test]
+    fn keys_are_written_as_strings() {
+        assert_eq!(json(&Keyed(-1_i8)), r#"{"-1":0}"#);
+        assert_eq!(json(&Keyed(-2_i16)), r#"{"-2":0}"#);
+        assert_eq!(json(&Keyed(-3_i32)), r#"{"-3":0}"#);
+        assert_eq!(json(&Keyed(-4_i64)), r#"{"-4":0}"#);
+        assert_eq!(json(&Keyed(i128::MIN)), format!(r#"{{"{}":0}}"#, i128::MIN));
+        assert_eq!(json(&Keyed(5_u8)), r#"{"5":0}"#);
+        assert_eq!(json(&Keyed(6_u16)), r#"{"6":0}"#);
+        assert_eq!(json(&Keyed(7_u32)), r#"{"7":0}"#);
+        assert_eq!(json(&Keyed(8_u64)), r#"{"8":0}"#);
+        assert_eq!(json(&Keyed(u128::MAX)), format!(r#"{{"{}":0}}"#, u128::MAX));
+        assert_eq!(json(&Keyed('k')), r#"{"k":0}"#);
+        assert_eq!(json(&Keyed(Shape::Point)), r#"{"Point":0}"#);
+        assert_eq!(json(&Keyed(Wrapper(9))), r#"{"9":0}"#);
+        assert_eq!(json(&Keyed(Ipv4Addr::LOCALHOST)), r#"{"127.0.0.1":0}"#);
+        assert_eq!(json(&Keyed(Shown(10))), r##"{"#10":0}"##);
+    }
+
+    #[test]
+    fn other_keys_are_refused() {
+        fn refused<K: Serialize>(key: K) {
+            assert_eq!(
+                write(&Keyed(key)).unwrap_err().message,
+                "Key must be a string"
+            );
+        }
+        refused(true);
+        refused(1.5_f32);
+        refused(1.5_f64);
+        refused(Bytes(b"k"));
+        refused(());
+        refused(Unit);
+        refused(Shape::Circle(1.0));
+        refused(None::<i32>);
+        refused(Some("k"));
+        refused(vec![1]);
+        refused((1, 2));
+        refused(Pair(1, 2));
+        refused(Shape::Rect(1, 2));
+        refused(BTreeMap::from([(1, 2)]));
+        refused(Order { id: 1, note: None });
+        refused(Shape::Box { w: 1, h: 2 });
+    }
+
+    #[test]
+    fn numbers_written_as_their_digits() {
+        assert_eq!(json(&Digits("1.50")), "1.50");
+        assert_eq!(json(&vec![Digits("1e400"), Digits("-0")]), "[1e400,-0]");
+        assert_eq!(write(&NotDigits).unwrap_err().message, "Invalid Number");
+    }
+
+    #[test]
+    fn number_digits_must_be_a_string() {
+        fn refused<T: Serialize>(value: T) {
+            assert_eq!(write(&Digits(value)).unwrap_err().message, "Invalid Number");
+        }
+        refused(true);
+        refused(1_i8);
+        refused(1_i16);
+        refused(1_i32);
+        refused(1_i64);
+        refused(1_i128);
+        refused(1_u8);
+        refused(1_u16);
+        refused(1_u32);
+        refused(1_u64);
+        refused(1_u128);
+        refused(1.0_f32);
+        refused(1.0_f64);
+        refused('1');
+        refused(Bytes(b"1"));
+        refused(None::<&str>);
+        refused(Some("1"));
+        refused(());
+        refused(Unit);
+        refused(Shape::Point);
+        refused(Wrapper(1));
+        refused(Shape::Circle(1.0));
+        refused(vec!["1"]);
+        refused(("1",));
+        refused(Pair(1, 2));
+        refused(Shape::Rect(1, 2));
+        refused(BTreeMap::from([("1", 1)]));
+        refused(Order { id: 1, note: None });
+        refused(Shape::Box { w: 1, h: 2 });
+    }
+
+    #[test]
+    fn i128_values_are_not_supported() {
+        assert!(write(&1_i128).unwrap_err().message.contains("i128"));
+    }
+
+    #[test]
+    fn pretty() {
+        let mut ser = PythonSerializer::pretty(Vec::new());
+        BTreeMap::from([("a", vec![1, 2])])
+            .serialize(&mut ser)
+            .unwrap();
+        assert_eq!(
+            String::from_utf8(ser.into_inner()).unwrap(),
+            "{\n  \"a\": [\n    1,\n    2\n  ]\n}"
+        );
+    }
+
+    /// A writer that fails once it has taken `room` bytes.
+    struct Full {
+        room: usize,
+    }
+
+    impl io::Write for Full {
+        fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+            if buf.len() > self.room {
+                return Err(io::Error::other("disk full"));
+            }
+            self.room -= buf.len();
+            Ok(buf.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[derive(Serialize)]
+    struct Everything {
+        ints: (i8, i16, i32, i64, u8, u16, u32, u64, u128),
+        floats: (f32, f32, f32, f64, f64, f64),
+        text: (char, &'static str),
+        empty: (Option<i32>, (), Unit, Wrapper, bool),
+        shapes: Vec<Shape>,
+        nothing: (Vec<i32>, BTreeMap<String, i32>),
+        digits: Digits<&'static str>,
+    }
+
+    fn everything() -> Everything {
+        Everything {
+            ints: (1, 2, 3, 4, 5, 6, 7, 8, 9),
+            floats: (
+                1.5,
+                f32::NAN,
+                f32::NEG_INFINITY,
+                2.5,
+                f64::NAN,
+                f64::INFINITY,
+            ),
+            text: ('c', "a\"b\n"),
+            empty: (None, (), Unit, Wrapper(1), false),
+            shapes: vec![
+                Shape::Point,
+                Shape::Circle(1.0),
+                Shape::Rect(1, 2),
+                Shape::Box { w: 1, h: 2 },
+                Shape::Nothing(),
+                Shape::Hollow {},
+            ],
+            nothing: (vec![], BTreeMap::new()),
+            digits: Digits("1.0"),
+        }
+    }
+
+    struct EveryKey;
+
+    impl Serialize for EveryKey {
+        fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+            let mut map = serializer.serialize_map(None)?;
+            map.serialize_entry(&1_i8, &0)?;
+            map.serialize_entry(&2_i16, &0)?;
+            map.serialize_entry(&3_i32, &0)?;
+            map.serialize_entry(&4_i64, &0)?;
+            map.serialize_entry(&5_i128, &0)?;
+            map.serialize_entry(&6_u8, &0)?;
+            map.serialize_entry(&7_u16, &0)?;
+            map.serialize_entry(&8_u32, &0)?;
+            map.serialize_entry(&9_u64, &0)?;
+            map.serialize_entry(&10_u128, &0)?;
+            map.end()
+        }
+    }
+
+    /// Every write the serializer makes can fail: whatever the writer refuses, the error is
+    /// the writer's, never a panic or a half-success.
+    #[test]
+    fn writer_errors_come_back() {
+        fn fails_everywhere<T: Serialize>(value: &T) {
+            let full = json(value).len();
+            for room in 0..full {
+                let mut ser = PythonSerializer::new(Full { room });
+                let error = value.serialize(&mut ser).unwrap_err();
+                assert_eq!(error.message, "disk full", "with room for {room} bytes");
+            }
+            let mut ser = PythonSerializer::new(Full { room: full });
+            value.serialize(&mut ser).unwrap();
+        }
+        fails_everywhere(&everything());
+        fails_everywhere(&EveryKey);
+        fails_everywhere(&Bytes(&[1, 2]));
+        fails_everywhere(&Keyed('k'));
+        fails_everywhere(&Keyed(Shape::Point));
+        fails_everywhere(&Keyed(Ipv4Addr::LOCALHOST));
+    }
+}
