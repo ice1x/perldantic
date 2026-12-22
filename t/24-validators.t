@@ -156,4 +156,68 @@ subtest 'declaration errors' => sub {
     }
 };
 
+package Test::Wrapped {
+    use Perldantic;
+    has n => (is => 'ro', isa => Int, required => 1);
+
+    # a wrap validator sees the input and the handler that validates it
+    model_validator mode => 'wrap', sub ($class, $data, $handler) {
+        my $model = $handler->(ref $data eq 'HASH' ? {%$data, n => $data->{n} // 0} : $data);
+        return $model;
+    };
+}
+
+package Test::WrappedInfo {
+    use Perldantic;
+    has n => (is => 'ro', isa => Int, required => 1);
+    our $MODE;
+    model_validator mode => 'wrap', sub ($class, $data, $handler, $info) {
+        $MODE = $info->mode;
+        return $handler->($data);
+    };
+}
+
+package Test::OldStyle {
+    use Perldantic;
+    has code => (is => 'ro', isa => Str, required => 1);
+    # a validator without a signature takes any number of arguments, so it gets info too
+    field_validator code => sub { my ($class, $value, @rest) = @_; return uc($value) . scalar @rest };
+}
+
+package Test::Shape {
+    use Perldantic;
+    has name  => (is => 'ro', isa => Str, required => 1);
+    has sides => (is => 'ro', isa => Int, default => 0);
+    computed_field label => (isa => Str) => sub ($self) { $self->name };
+}
+
+package Test::Square {
+    use Perldantic;
+    extends 'Test::Shape';
+    has colour => (is => 'ro', isa => Str, default => 'red');
+    # redeclared: the field and the computed field keep their place
+    has sides => (is => 'ro', isa => Int, default => 4);
+    computed_field label => (isa => Str) => sub ($self) { 'square ' . $self->name };
+}
+
+package main;
+
+subtest 'wrap model validators' => sub {
+    is Test::Wrapped->new->n, 0, 'the handler validates what the wrap validator gives it';
+    is Test::Wrapped->new(n => '7')->n, 7;
+    is Test::WrappedInfo->new(n => 1)->n, 1;
+    is $Test::WrappedInfo::MODE, 'perl', 'and gets info when it takes it';
+};
+
+subtest 'validators without signatures' => sub {
+    is Test::OldStyle->new(code => 'ab')->code, 'AB1';
+};
+
+subtest 'redeclared fields keep their place' => sub {
+    my $square = Test::Square->new(name => 'tile');
+    is $square->model_dump, {name => 'tile', sides => 4, colour => 'red', label => 'square tile'};
+    is $square->model_dump_json, '{"name":"tile","sides":4,"colour":"red","label":"square tile"}',
+        "in the parent's order";
+};
+
 done_testing;

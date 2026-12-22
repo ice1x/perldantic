@@ -33,6 +33,10 @@ subtest 'the constraint protocol' => sub {
     ok $point->check(Mm::Point->new(x => 1, y => 2)), 'objects of the model are values';
     is $ints->get_message([1]), undef;
     ok !(Perldantic::Types::Num())->check('1.50'), 'a number that validation writes differently';
+    my $counts = Perldantic::Types::HashRef([Perldantic::Types::Num()]);
+    ok $counts->check({a => 1, b => 2.5}), 'hashes validation keeps';
+    ok !$counts->check({a => '1.50'}), 'and hashes it changes';
+    ok $counts->check({}), 'an empty hash is kept';
 };
 
 subtest 'as a code reference: Moo isa' => sub {
