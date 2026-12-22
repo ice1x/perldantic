@@ -3,8 +3,6 @@
 //! whichever container validator the function sits in: upstream's `Err(err) => return Err(err)`
 //! paths, which pydantic's own tests only reach through Python exceptions.
 
-use std::fmt;
-
 use perldantic_core::{
     ArgsKwargs, CoreError, Dict, Function, HostCall, HostError, HostException, HostFunction,
     SchemaValidator, ValidateError, ValidateOptions, Value,
