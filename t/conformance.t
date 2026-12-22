@@ -19,7 +19,8 @@ use Perldantic::FFI;
 use Perldantic::Test::CaseJSON qw(parse_json interpret node_get node_has);
 use Perldantic::Wire;
 
-my $root = "$FindBin::Bin/../tests/conformance/upstream";
+# upstream's tests and Perldantic's own cases (tests/conformance/README.md)
+my @roots = map { "$FindBin::Bin/../tests/conformance/$_" } qw(upstream perldantic);
 
 sub skip_case ($reason) { die Perldantic::Test::CaseJSON::Skip->new($reason) }
 
@@ -161,6 +162,10 @@ sub serializer_options ($raw) {
     for my $key (keys %$options) {
         my $value = $options->{$key};
         if ($key eq 'include' || $key eq 'exclude') {
+            # Python tests a string filter for substrings (`'a' in 'abc'`); Perl filters are
+            # hashes and arrays of names, and a plain value is a flag
+            skip_case('a string as include/exclude')
+                if defined $value && !ref $value && $value !~ /\A-?[0-9]+\z/;
             # `...` in a filter means the same as `True`.
             $options->{$key} = interpret(ellipsis_to_true($value));
         }
@@ -344,7 +349,7 @@ subtest 'the case reader keeps order and tags' => sub {
 };
 
 my @files;
-File::Find::find(sub { push @files, $File::Find::name if /\.json\z/ }, $root);
+File::Find::find(sub { push @files, $File::Find::name if /\.json\z/ }, grep { -d } @roots);
 @files = sort @files;
 ok scalar @files, 'case files exist';
 
