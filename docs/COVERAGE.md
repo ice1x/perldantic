@@ -52,5 +52,8 @@ report with the library and the test binaries reported separately showed one fil
 - the Rust test code itself (`/tests/`);
 - the Perl tests (`t/`) and the build helpers (`inc/`).
 
+Under Devel::Cover, `t/14-leaks.t` skips: Devel::Cover allocates memory as it counts, and the leak
+checks would read that as leaks. Every other test runs.
+
 Code that cannot be reached from any test is removed rather than excluded. Any exception is
 listed here with its reason.
