@@ -1046,4 +1046,49 @@ mod tests {
         // SAFETY: returned by this library.
         unsafe { pd_string_free(error) };
     }
+
+    #[test]
+    fn bad_arguments_are_internal_errors() {
+        let not_utf8 = c"\xff";
+        // SAFETY: NUL-terminated strings that outlive the calls.
+        unsafe {
+            assert_eq!(
+                text_arg(not_utf8.as_ptr(), "schema").unwrap_err(),
+                internal_error("`schema` is not valid UTF-8")
+            );
+            assert_eq!(
+                value_arg(ptr::null(), "schema").unwrap_err(),
+                internal_error("`schema` is a null pointer")
+            );
+            assert_eq!(options_arg(ptr::null()).unwrap(), Dict::new());
+            assert_eq!(options_arg(c"null".as_ptr()).unwrap(), Dict::new());
+            assert_eq!(
+                options_arg(c"[1]".as_ptr()).unwrap_err(),
+                core_error(&CoreError::Type(
+                    "options should be an object, got list".into()
+                ))
+            );
+            assert_eq!(json_arg(ptr::null(), 0).unwrap(), "");
+            assert_eq!(
+                json_arg(ptr::null(), 3).unwrap_err(),
+                internal_error("`json` is a null pointer")
+            );
+        }
+    }
+
+    #[test]
+    fn binary_calls_that_panic_return_an_error_envelope() {
+        let mut len = 0_usize;
+        let buffer = into_buffer(|| panic!("in a binary call"), &raw mut len);
+        // SAFETY: `into_buffer` returned `len` bytes.
+        let bytes = unsafe { std::slice::from_raw_parts(buffer, len) }.to_vec();
+        assert_eq!(bytes[0], b'J');
+        let envelope = String::from_utf8(bytes[1..].to_vec()).unwrap();
+        assert!(
+            envelope.contains("Rust panic in perldantic-core: in a binary call"),
+            "{envelope}"
+        );
+        // SAFETY: returned by this library with this length.
+        unsafe { pd_buffer_free(buffer, len) };
+    }
 }

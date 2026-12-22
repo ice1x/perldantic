@@ -304,4 +304,63 @@ mod tests {
             "invalid value for 'mode': 'x'"
         );
     }
+
+    #[test]
+    fn more_bad_options_are_errors() {
+        let error = |result: CoreResult<()>| result.unwrap_err().to_string();
+        let validate = |json: &str| validate_options(&dict(json)).map(|_| ());
+        let serialize = |json: &str| serialize_options(&dict(json)).map(|_| ());
+        let schema = |json: &str| json_schema_options(&dict(json)).map(|_| ());
+        assert_eq!(
+            error(validate(r#"{"extra": 1}"#)),
+            "'extra' should be a string, got int"
+        );
+        assert_eq!(
+            error(validate(r#"{"allow_partial": "maybe"}"#)),
+            "'allow_partial' should be a bool, 'off', 'on' or 'trailing-strings', got str"
+        );
+        assert_eq!(
+            error(validate(r#"{"$dict": [[1, true]]}"#)),
+            "got an unexpected keyword argument ''",
+            "a key that is not a string"
+        );
+        assert_eq!(
+            error(serialize(r#"{"mode": 1}"#)),
+            "'mode' should be a string, got int"
+        );
+        assert_eq!(
+            error(serialize(r#"{"indent": -1}"#)),
+            "'indent' should be a non-negative int, got int"
+        );
+        assert_eq!(
+            error(serialize(r#"{"nope": 1}"#)),
+            "got an unexpected keyword argument 'nope'"
+        );
+        assert_eq!(
+            error(schema(r#"{"nope": 1}"#)),
+            "got an unexpected keyword argument 'nope'"
+        );
+        assert_eq!(
+            error(schema(r#"{"mode": "both"}"#)),
+            "invalid value for 'mode': 'both'"
+        );
+    }
+
+    #[test]
+    fn null_options_mean_their_defaults() {
+        let (opts, json) = serialize_options(&dict(r#"{"mode": null, "indent": null}"#)).unwrap();
+        assert_eq!((opts.mode, json.indent), (SerMode::Python, None));
+        let opts = validate_options(&dict(r#"{"extra": null, "allow_partial": "off"}"#)).unwrap();
+        assert_eq!(opts.extra_behavior, None);
+        assert!(matches!(opts.allow_partial, PartialMode::Off));
+        let opts = validate_options(&dict(r#"{"allow_partial": "on"}"#)).unwrap();
+        assert!(matches!(opts.allow_partial, PartialMode::On));
+        let opts =
+            json_schema_options(&dict(r#"{"mode": "validation", "union_format": "any_of"}"#))
+                .unwrap();
+        assert_eq!(
+            (opts.mode, opts.union_format),
+            (JsonSchemaMode::Validation, UnionFormat::AnyOf)
+        );
+    }
 }
