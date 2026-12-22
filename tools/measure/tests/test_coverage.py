@@ -5,7 +5,9 @@ import json
 import pytest
 from faker import Faker
 
-from measure.coverage import cargo_cdylib, cargo_test_binaries, llvm_totals, summary_markdown
+from measure.coverage import (
+    cargo_cdylib, cargo_test_binaries, cover_table, llvm_totals, perl_statements, summary_markdown,
+)
 
 Faker.seed(20261223)
 fake = Faker()
@@ -95,3 +97,45 @@ def test_cdylib_on_macos():
 def test_cdylib_missing():
     with pytest.raises(ValueError, match='no shared library'):
         cargo_cdylib(artifact('validators_int', test=True, executable='/t/x'))
+
+
+COVER_TEXT = """Reading database from /tmp/cover_db
+
+
+---------------------------------- ------ ------ ------ ------ ------ ------
+File                                 stmt   bran   cond    sub   time  total
+---------------------------------- ------ ------ ------ ------ ------ ------
+blib/lib/Perldantic.pm              100.0   50.0    n/a  100.0    9.0   98.2
+blib/lib/Perldantic/Info.pm          53.4   75.0   50.0   52.3    0.0   53.9
+Total                                95.2   85.6   65.6   95.3  100.0   89.9
+---------------------------------- ------ ------ ------ ------ ------ ------
+
+
+Run:          t/09-model.t
+Perl version: 5.40.5
+
+Uncovered Subroutines
+---------------------
+
+Subroutine           Count Location
+-------------------- ----- -------------------------------
+field_name               0 blib/lib/Perldantic/Info.pm:21
+"""
+
+
+def test_cover_table_is_the_summary_table():
+    table = cover_table(COVER_TEXT)
+    lines = table.splitlines()
+    assert lines[1].startswith('File ')
+    assert lines[-2].startswith('Total ')
+    assert len(lines) == 7
+    assert 'Uncovered' not in table and 'Run:' not in table
+
+
+def test_perl_statements_is_the_total_statement_coverage():
+    assert perl_statements(COVER_TEXT) == pytest.approx(95.2)
+
+
+def test_perl_statements_need_a_total():
+    with pytest.raises(ValueError, match='no Total'):
+        perl_statements('nothing here')
