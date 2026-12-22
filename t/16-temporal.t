@@ -11,6 +11,11 @@ subtest 'value classes' => sub {
     is [$d->year, $d->month, $d->day], [2024, 2, 29];
     ok $d < Perldantic::Date->from_iso('2024-03-01'), 'dates compare';
     ok $d == Perldantic::Date->from_iso('2024-02-29');
+    ok $d eq '2024-02-29' && $d ne '2024-03-01', 'and compare with ISO strings';
+    ok $d != Perldantic::Date->from_iso('2024-03-01');
+    is [map {"$_"} sort { $a cmp $b } map { Perldantic::Date->from_iso($_) } qw(2024-03-01 2023-12-31)],
+        ['2023-12-31', '2024-03-01'], 'and sort';
+    is [sort { $b cmp $a } $d, '2025-01-01'], ['2025-01-01', $d], 'also with the string first';
     my $e = dies { Perldantic::Date->new(year => 2023, month => 2, day => 29) };
     isa_ok $e, 'Perldantic::UsageError';
     is $e->message, 'Perldantic::Date->new: day 29 is out of range for 2023-02';
@@ -30,6 +35,9 @@ subtest 'value classes' => sub {
     is $dt->epoch, 1654686794, 'aware datetimes have an epoch';
     ok $dt == Perldantic::DateTime->from_iso('2022-06-08T11:13:14Z');
     ok !defined Perldantic::DateTime->from_iso('2022-06-08T12:13:14')->epoch, 'naive ones do not';
+    is [$dt->year, $dt->month, $dt->day], [2022, 6, 8];
+    my $why = dies { Perldantic::Duration->from_iso('PT1H') };
+    like $why->message, qr/durations are built with new/, 'durations are not parsed from text';
 
     my $p = Perldantic::Duration->new(days => 1, hours => 2, seconds => -1, microseconds => 5);
     is [$p->days, $p->seconds, $p->microseconds], [1, 7199, 5], "timedelta's normalised fields";
@@ -106,8 +114,16 @@ subtest 'conversions' => sub {
         is Perldantic::Date->from_iso('2022-06-08')->to_datetime->time_zone->name, 'floating';
     }
     SKIP: {
-        skip 'Time::Moment is not installed', 2 if !eval { require Time::Moment; 1 };
+        skip 'DateTime::Duration is not installed', 2 if !eval { require DateTime::Duration; 1 };
+        my $later = Perldantic::Duration->new(seconds => 90, microseconds => 5)->to_datetime_duration;
+        is [$later->in_units('seconds', 'nanoseconds')], [90, 5000];
+        my $earlier = Perldantic::Duration->new(seconds => -2)->to_datetime_duration;
+        ok $earlier->is_negative, 'negative durations stay negative';
+    }
+    SKIP: {
+        skip 'Time::Moment is not installed', 3 if !eval { require Time::Moment; 1 };
         is Perldantic::DateTime->from_iso('2022-06-08T12:13:14Z')->to_time_moment->to_string, '2022-06-08T12:13:14Z';
+        is Perldantic::Date->from_iso('2022-06-08')->to_time_moment->to_string, '2022-06-08T00:00:00Z';
         my $e = dies { Perldantic::DateTime->from_iso('2022-06-08T12:13:14')->to_time_moment };
         is $e->message, 'a naive datetime has no UTC offset; Time::Moment needs one';
     }
@@ -126,6 +142,21 @@ package Test::EventDT {
     model_config temporal_class => 'DateTime';
     has at => (is => 'ro', isa => DateTime);
     has on => (is => 'ro', isa => Date);
+}
+
+package Test::EventTM {
+    use Perldantic;
+    model_config temporal_class => 'Time::Moment';
+    has at    => (is => 'ro', isa => DateTime);
+    has local => (is => 'ro', isa => DateTime);
+}
+
+package Test::Agenda {
+    use Perldantic;
+    model_config temporal_class => 'DateTime';
+    has days   => (is => 'ro', isa => ArrayRef[Date]);
+    has breaks => (is => 'ro', isa => HashRef[Duration]);
+    has first  => (is => 'ro', isa => Time);
 }
 
 package main;
@@ -148,6 +179,20 @@ subtest 'models' => sub {
         my $dt = Test::EventDT->new(at => '2022-06-08T12:00+02:00', on => '2022-06-08');
         isa_ok $dt->at, 'DateTime';
         is $dt->on->ymd, '2022-06-08', "temporal_class => 'DateTime' converts every temporal field";
+    }
+    SKIP: {
+        skip 'DateTime is not installed', 4 if !eval { require DateTime; 1 };
+        my $agenda = Test::Agenda->new(days => ['2022-06-08'], breaks => {lunch => 'PT1H'}, first => '09:00');
+        isa_ok $agenda->days->[0], ['DateTime'], 'inside arrays';
+        isa_ok $agenda->breaks->{lunch}, ['DateTime::Duration'], 'and hashes';
+        is $agenda->breaks->{lunch}->in_units('seconds'), 3600;
+        isa_ok $agenda->first, ['Perldantic::Time'], 'times have no DateTime class';
+    }
+    SKIP: {
+        skip 'Time::Moment is not installed', 2 if !eval { require Time::Moment; 1 };
+        my $tm = Test::EventTM->new(at => '2022-06-08T12:00Z', local => '2022-06-08T12:00');
+        isa_ok $tm->at, ['Time::Moment'], 'aware datetimes become Time::Moment';
+        isa_ok $tm->local, ['Perldantic::DateTime'], 'naive ones cannot';
     }
     my $e = dies { package Test::BadTC; use Perldantic; model_config temporal_class => 'Nope' };
     is $e->message, "model_config: temporal_class must be Perldantic, DateTime or Time::Moment, got 'Nope'";

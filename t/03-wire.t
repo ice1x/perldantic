@@ -96,6 +96,15 @@ subtest 'dates, times and durations round-trip as Perldantic::Temporal values' =
         . '{"$datetime":"2022-06-08T12:13:14+01:00"},{"$timedelta":[-1,86399,5]}]';
 };
 
+subtest 'host objects come back as themselves' => sub {
+    package Test::HostThing { sub new { bless {n => $_[1]}, $_[0] } }
+    my $thing = Test::HostThing->new(3);
+    my $json  = Perldantic::Wire::encode([$thing]);
+    my ($id)  = $json =~ /"id":(\d+)/;
+    ref_is Perldantic::Wire::object($id), $thing, 'by the id the wire names';
+    is Perldantic::Wire::object(0), undef, 'an unknown id is no object';
+};
+
 subtest 'models round-trip' => sub {
     my $model = Perldantic::Wire::decode(
         '{"$model":{"class":"M","fields":{"a":{"$tuple":[1]}},"fields_set":["a"],"extra":{"z":1}}}');
@@ -164,6 +173,12 @@ subtest 'unsupported values are usage errors' => sub {
         my $e = dies { Perldantic::Wire::encode([$bad]) };
         isa_ok $e, 'Perldantic::UsageError';
         like $e->message, qr/^Cannot pass .+ to the core: .+ has no wire form$/;
+    }
+    package Test::Unwritable { sub new { bless {}, shift } sub _perldantic_wire { die "no text\n" } }
+    for my $encode (\&Perldantic::Wire::encode, \&Perldantic::Wire::encode_binary) {
+        my $e = dies { $encode->([Test::Unwritable->new]) };
+        isa_ok $e, ['Perldantic::InternalError'], 'a value that dies while it is written';
+        like $e->message, qr/\ACannot encode a value for the core: no text/;
     }
     my $e = dies { Perldantic::Wire::decode('{') };
     isa_ok $e, 'Perldantic::InternalError';

@@ -122,6 +122,15 @@ subtest 'model_copy, model_fields_set, model_extra' => sub {
     isa_ok $deep->items->[0], 'Shop::Item';
     is [$deep->items->[0]->model_fields_set], [qw(note price sku)];
 
+    my $more = $order->model_copy(update => {coupon => 'X2', gift => 1});
+    is $more->model_extra, {coupon => 'X2', gift => 1}, 'update sets extra fields where extra is allowed';
+    is $order->model_extra, {coupon => 'X1'};
+    like Perldantic::Wire::encode([$item]), qr/\A\[\{"\$model":\{"class":"Shop::Item",/,
+        'objects of a model go to the core as models';
+    my $no = dies { $item->model_copy(update => {colour => 'red'}) };
+    isa_ok $no, ['Perldantic::UsageError'];
+    is $no->message, "model_copy: Shop::Item has no field 'colour'";
+
     my $e = dies { $item->model_copy(bogus => 1) };
     isa_ok $e, 'Perldantic::UsageError';
     is $e->message, "model_copy: unknown option 'bogus'";
