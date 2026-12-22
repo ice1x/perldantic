@@ -75,6 +75,23 @@ def llvm_totals(export: dict) -> dict[str, float]:
     return {'lines': totals['lines']['percent'], 'functions': totals['functions']['percent']}
 
 
+def cover_table(text: str) -> str:
+    """The per-file summary table of `cover -report text`, from its first rule to the rule
+    after the Total row."""
+    lines = text.splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith('---'))
+    end = next(i for i, line in enumerate(lines) if line.startswith('Total')) + 1
+    return '\n'.join(lines[start:end + 1])
+
+
+def perl_statements(text: str) -> float:
+    """The total statement coverage in `cover -report text`."""
+    for line in text.splitlines():
+        if line.startswith('Total'):
+            return float(line.split()[1])
+    raise ValueError('the Devel::Cover report has no Total row')
+
+
 def summary_markdown(rust: dict[str, float], *, perl: str | None) -> str:
     lines = ['## Coverage', '', '| | |', '|---|---|',
              f'| Rust lines | {rust["lines"]:.2f}% |',
@@ -176,8 +193,7 @@ def measure(work: Path, out: Path) -> str:
         (out / 'perl.txt').write_text(text)
         _run(['cover', str(out / 'cover_db'), '-report', 'html', '-outputdir',
               str(out / 'perl-html')], cwd=work, capture=True)
-        perl = '\n'.join(line for line in text.splitlines()
-                         if line.startswith(('File ', 'Total')) or line.startswith('-'))
+        perl = cover_table(text)
     summary = summary_markdown(rust, perl=perl)
     (out / 'summary.md').write_text(summary)
     return summary

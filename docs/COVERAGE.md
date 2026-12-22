@@ -9,6 +9,9 @@ Perldantic measures two things:
 
 The target is 98% for both. The XS encoder (`Perldantic.xs`) is not measured.
 
+The first measurement (December 2026) gave 88.5% of Rust lines (85.9% of functions) and 95.2% of
+Perl statements (85.6% of branches, 95.3% of subroutines).
+
 ## Measuring
 
 ```sh
