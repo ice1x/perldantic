@@ -829,4 +829,95 @@ mod tests {
                 .starts_with("Invalid JSON")
         );
     }
+    /// Malformed payloads of every tag, also inside dicts and lists, are refused with what the
+    /// tag takes: the Perl side never sends them, but a host that does gets an error, not a
+    /// wrong value.
+    #[test]
+    fn malformed_payloads_say_what_the_tag_takes() {
+        for (json, message) in [
+            (r#"{"$bytes": 1}"#, "$bytes takes base64, got 1"),
+            (
+                r#"{"$float": "x"}"#,
+                "$float takes \"inf\", \"-inf\" or \"nan\", got 'x'",
+            ),
+            (
+                r#"{"$bigint": "1.5"}"#,
+                "$bigint takes integer digits, got '1.5'",
+            ),
+            (r#"{"$bigint": 1}"#, "$bigint takes integer digits, got 1"),
+            (r#"{"$uuid": "no"}"#, "$uuid takes UUID text, got 'no'"),
+            (r#"{"$uuid": 1}"#, "$uuid takes UUID text, got 1"),
+            (r#"{"$decimal": 1}"#, "$decimal takes decimal text, got 1"),
+            (r#"{"$date": 1}"#, "$date takes ISO 8601 text, got 1"),
+            (
+                r#"{"$date": "nope"}"#,
+                "$date takes ISO 8601 text, got 'nope'",
+            ),
+            (r#"{"$url": 1}"#, "$url takes URL text, got 1"),
+            (
+                r#"{"$timedelta": 1}"#,
+                "$timedelta takes [days, seconds, microseconds], got 1",
+            ),
+            (
+                r#"{"$timedelta": [1, 2]}"#,
+                "$timedelta takes [days, seconds, microseconds], got [1, 2]",
+            ),
+            (
+                r#"{"$timedelta": [1, 2, "x"]}"#,
+                "$timedelta takes [days, seconds, microseconds], got [1, 2, 'x']",
+            ),
+            (r#"{"$host": 1}"#, "$host takes an object, got 1"),
+            (
+                r#"{"$host": {"id": 1}}"#,
+                "$host needs an `id` and a `class`, got {'id': 1}",
+            ),
+            (
+                r#"{"$host": {"id": 1, "class": "A", "isa": [1]}}"#,
+                "$host `isa` takes class names, got 1",
+            ),
+            (
+                r#"{"$host": {"id": 1, "class": "A", "isa": "B"}}"#,
+                "$host `isa` takes a list, got 'B'",
+            ),
+            (r#"{"$function": 1}"#, "$function takes an object, got 1"),
+            (
+                r#"{"$args_kwargs": 1}"#,
+                "$args_kwargs takes a list of arguments and a dict of keyword arguments, got 1",
+            ),
+            (r#"{"$enum": 1}"#, "$enum takes an object, got 1"),
+            (
+                r#"{"$enum": {"class": "E", "name": "A", "value": 1, "str_is_value": 1}}"#,
+                "$enum `str_is_value` takes a boolean, got 1",
+            ),
+            (r#"{"$model": 1}"#, "$model takes an object, got 1"),
+            (
+                r#"{"$model": {"class": "M"}}"#,
+                "$model needs `fields`, got None",
+            ),
+            (
+                r#"{"$model": {"class": "M", "fields": {}, "fields_set": 1}}"#,
+                "$model `fields_set` takes a list, got 1",
+            ),
+            (
+                r#"{"$model": {"class": "M", "fields": {}, "extra": 1}}"#,
+                "$model `extra` takes an object or null, got 1",
+            ),
+            (r#"{"$dict": 1}"#, "$dict takes a list of pairs, got 1"),
+            (r#"{"$set": 1}"#, "$set takes a list, got 1"),
+            (r#"{"a": {"$bytes": 1}}"#, "$bytes takes base64, got 1"),
+            (r#"[{"$bytes": 1}]"#, "$bytes takes base64, got 1"),
+        ] {
+            assert_eq!(
+                decode(json).unwrap_err().to_string(),
+                format!("Invalid wire value: {message}"),
+                "{json}"
+            );
+        }
+    }
+
+    #[test]
+    fn host_objects_without_a_repr_show_their_class() {
+        let object = decode(r#"{"$host": {"id": 1, "class": "A"}}"#).unwrap();
+        assert_eq!(object.repr(), "<A object>");
+    }
 }
