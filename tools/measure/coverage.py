@@ -106,7 +106,8 @@ def summary_markdown(rust: dict[str, float], *, perl: str | None) -> str:
 def _run(cmd, *, cwd, env=None, capture=False) -> str:
     shown = ' '.join(map(str, cmd[:6])) + (' ...' if len(cmd) > 6 else '')
     print('+', shown, file=sys.stderr, flush=True)
-    done = subprocess.run(cmd, cwd=cwd, env=env, check=True, text=True,
+    # Devel::Cover's text report prints source lines as they are, Latin-1 among them
+    done = subprocess.run(cmd, cwd=cwd, env=env, check=True, text=True, errors='replace',
                           stdout=subprocess.PIPE if capture else None)
     return done.stdout if capture else ''
 

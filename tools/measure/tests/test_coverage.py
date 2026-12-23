@@ -1,11 +1,13 @@
 """Tests for the coverage measurement: which binaries the report reads, and its totals."""
 
 import json
+import sys
 
 import pytest
 from faker import Faker
 
 from measure.coverage import (
+    _run,
     cargo_cdylib, cargo_test_binaries, cover_table, llvm_totals, perl_statements, summary_markdown,
 )
 
@@ -139,3 +141,11 @@ def test_perl_statements_is_the_total_statement_coverage():
 def test_perl_statements_need_a_total():
     with pytest.raises(ValueError, match='no Total'):
         perl_statements('nothing here')
+
+
+def test_run_reads_output_that_is_not_utf8(tmp_path):
+    # Devel::Cover's text report prints source lines in Latin-1 (seen in CI: byte 0xe9)
+    script = tmp_path / 'latin1.py'
+    script.write_text("import sys; sys.stdout.buffer.write(b'caf\\xe9 ok')")
+    out = _run([sys.executable, str(script)], cwd=tmp_path, capture=True)
+    assert out == 'caf\ufffd ok'
