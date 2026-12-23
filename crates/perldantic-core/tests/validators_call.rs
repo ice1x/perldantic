@@ -158,3 +158,73 @@ fn function_name_names_the_validator() {
     let v = SchemaValidator::new(&Value::Dict(schema), None).unwrap();
     assert_eq!(v.title(), "call[plus]");
 }
+
+/// A call schema over `arguments` (any schema) and `function`.
+fn call_over(arguments: &str, function: Option<Value>) -> Value {
+    let Value::Dict(mut schema) = j(&format!(
+        r#"{{"type": "call", "arguments_schema": {arguments}}}"#
+    )) else {
+        unreachable!()
+    };
+    if let Some(function) = function {
+        schema.insert("function".into(), function);
+    }
+    Value::Dict(schema)
+}
+
+/// Outcomes from pydantic-core 2.49.
+#[test]
+fn what_the_arguments_validator_must_give() {
+    let doubled = function("double", |args, kwargs| {
+        assert_eq!(args, Vec::<Value>::new());
+        match kwargs.get_str("a") {
+            Some(Value::Int(i)) => Ok(Value::Int(i * 2)),
+            other => panic!("{other:?}"),
+        }
+    });
+    let typed_dict = call_over(
+        r#"{"type": "typed-dict", "fields": {"a": {"type": "typed-dict-field", "schema": {"type": "int"}}}}"#,
+        Some(doubled),
+    );
+    let v = SchemaValidator::new(&typed_dict, None).unwrap();
+    assert_eq!(
+        v.validate_value(&j(r#"{"a": "3"}"#), &ValidateOptions::default())
+            .unwrap(),
+        Value::Int(6),
+        "a dict of keyword arguments"
+    );
+    let message = "Arguments validator should return a tuple of (args, kwargs) or a dict of kwargs";
+    for (arguments, input) in [
+        (r#"{"type": "int"}"#, Value::Int(3)),
+        (
+            r#"{"type": "tuple", "items_schema": [{"type": "int"}, {"type": "int"}]}"#,
+            Value::Tuple(vec![Value::Int(1), Value::Int(2)]),
+        ),
+    ] {
+        let v = SchemaValidator::new(&call_over(arguments, Some(add())), None).unwrap();
+        let Err(ValidateError::Core(error)) = v.validate_value(&input, &ValidateOptions::default())
+        else {
+            panic!("expected a TypeError for {arguments}");
+        };
+        assert_eq!(error, CoreError::Type(message.into()));
+    }
+}
+
+#[test]
+fn call_schemas_need_a_function() {
+    let error = |schema: Value| match SchemaValidator::new(&schema, None) {
+        Ok(_) => panic!("expected a schema error"),
+        Err(e) => e.to_string(),
+    };
+    let arguments =
+        r#"{"type": "arguments", "arguments_schema": [{"name": "a", "schema": {"type": "int"}}]}"#;
+    assert_eq!(
+        error(call_over(arguments, None)),
+        "Error building \"call\" validator:\n  KeyError: 'function'"
+    );
+    // pydantic-core takes any object here and fails when calling it; the port checks first
+    assert_eq!(
+        error(call_over(arguments, Some(Value::Int(1)))),
+        "Error building \"call\" validator:\n  TypeError: 'int' object is not callable"
+    );
+}
