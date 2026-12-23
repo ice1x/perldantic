@@ -238,3 +238,59 @@ fn from_val_error_accepts_line_errors_only() {
         )
     );
 }
+
+#[test]
+fn uncaught_use_default_is_a_schema_error() {
+    let error =
+        ValidationError::from_val_error("int", ValError::UseDefault, InputType::Python, false)
+            .unwrap_err();
+    assert_eq!(
+        error,
+        CoreError::Schema(
+            "Uncaught `PydanticUseDefault` exception: the error was raised in a field validator and no default value is available for that field.".into()
+        )
+    );
+}
+
+#[test]
+fn errors_know_their_input_and_explain_messages_they_cannot_render() {
+    let mut bad = Dict::new();
+    bad.insert(Value::Int(1), Value::from("x"));
+    let custom = ErrorType::new_custom_error("my_error", "{1}", Some(bad));
+    let error = ValidationError::new(
+        "int",
+        vec![ValLineError::new(custom, Value::Int(1))],
+        InputType::Perl,
+        false,
+    );
+    assert_eq!(error.input_type(), InputType::Perl);
+    assert_eq!(error.error_count(), 1);
+    assert!(
+        error.display(false, false).contains(
+            "(error rendering message: TypeError: 'int' object is not an instance of 'str')"
+        ),
+        "{}",
+        error.display(false, false)
+    );
+}
+
+#[test]
+fn val_errors_from_line_errors() {
+    let line = int_parsing(Value::from("x"));
+    let error: ValError = vec![line.clone()].into();
+    assert!(matches!(&error, ValError::LineErrors(lines) if lines.len() == 1));
+    let located = ValError::new_with_loc(
+        ErrorType::new("int_parsing", None).unwrap(),
+        Value::from("x"),
+        "a",
+    );
+    let ValError::LineErrors(lines) = located.with_outer_location(0_i64) else {
+        panic!("line errors")
+    };
+    assert_eq!(lines[0].first_loc_item(), Some(&LocItem::I(0)));
+    assert_eq!(line.first_loc_item(), None, "no location");
+    assert!(matches!(
+        ValError::Omit.with_outer_location("a"),
+        ValError::Omit
+    ));
+}
