@@ -233,7 +233,9 @@ fn convert_datetime(schema: &Dict, key: &str) -> CoreResult<Option<DateTime>> {
             TemporalUnitMode::default(),
         ) {
             Ok(v) => Ok(Some(v.into_inner())),
-            Err(_) => schema_err!("'{key}' must be coercible to a datetime instance"),
+            Err(_) => Err(CoreError::Value(format!(
+                "'{key}' must be coercible to a datetime instance"
+            ))),
         },
         None => Ok(None),
     }

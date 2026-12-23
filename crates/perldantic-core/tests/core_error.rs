@@ -61,6 +61,11 @@ fn kind_names_the_equivalent_python_exception() {
             CoreErrorKind::Runtime,
             "RuntimeError",
         ),
+        (
+            CoreError::Overflow(String::new()),
+            CoreErrorKind::Overflow,
+            "OverflowError",
+        ),
     ];
     for (err, kind, name) in cases {
         assert_eq!(err.kind(), kind);
