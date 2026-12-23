@@ -440,3 +440,201 @@ pub unsafe extern "C" fn pd_serializer_handler_call(
         Ok(handler_envelope(handler.serialize(value, index_key)))
     }))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn bad(reply: &str) -> String {
+        match parse_reply(reply) {
+            Err(HostError::Core(CoreError::Internal(message))) => message,
+            other => panic!("{reply}: not a bad reply: {other:?}"),
+        }
+    }
+
+    fn raised(reply: &str) -> HostError {
+        parse_reply(reply).expect_err(reply)
+    }
+
+    #[test]
+    fn replies_carry_the_result() {
+        assert_eq!(
+            parse_reply(r#"{"ok": [1, "a"]}"#).unwrap(),
+            Value::from_json(r#"[1, "a"]"#).unwrap()
+        );
+    }
+
+    #[test]
+    fn replies_carry_what_the_function_raised() {
+        assert!(
+            matches!(raised(r#"{"error": {"kind": "value", "message": "bad"}}"#), HostError::Value(m) if m == "bad")
+        );
+        assert!(
+            matches!(raised(r#"{"error": {"kind": "assertion", "message": "no"}}"#), HostError::Assertion(m) if m == "no")
+        );
+        let HostError::Custom {
+            error_type,
+            message_template,
+            context,
+        } = raised(
+            r#"{"error": {"kind": "custom", "error_type": "too_many", "message_template": "{n} is too many", "context": {"n": 3}}}"#,
+        )
+        else {
+            panic!("not custom")
+        };
+        assert_eq!(
+            (error_type.as_str(), message_template.as_str()),
+            ("too_many", "{n} is too many")
+        );
+        assert_eq!(context.unwrap().get_str("n"), Some(&Value::Int(3)));
+        let HostError::Known(known) =
+            raised(r#"{"error": {"kind": "known", "error_type": "int_parsing", "context": null}}"#)
+        else {
+            panic!("not known")
+        };
+        assert_eq!(known.type_string(), "int_parsing");
+        assert!(matches!(
+            raised(r#"{"error": {"kind": "known", "error_type": "no_such_error"}}"#),
+            HostError::Core(_)
+        ));
+        assert!(matches!(
+            raised(r#"{"error": {"kind": "omit"}}"#),
+            HostError::Omit
+        ));
+        assert!(matches!(
+            raised(r#"{"error": {"kind": "use_default"}}"#),
+            HostError::UseDefault
+        ));
+        assert!(matches!(
+            raised(r#"{"error": {"kind": "serialization", "message": "cannot"}}"#),
+            HostError::Serialization(SerializeError::Serialization(m)) if m == "cannot"
+        ));
+        let HostError::Serialization(unexpected) =
+            raised(r#"{"error": {"kind": "unexpected_value", "message": "odd"}}"#)
+        else {
+            panic!("not serialization")
+        };
+        assert_eq!(
+            unexpected.python_name(),
+            "PydanticSerializationUnexpectedValue"
+        );
+        let HostError::Other(exception) =
+            raised(r#"{"error": {"kind": "other", "id": 7, "message": "died"}}"#)
+        else {
+            panic!("not other")
+        };
+        assert_eq!(exception.message(), "died");
+        assert_eq!(exception.payload().downcast_ref::<u64>(), Some(&7));
+    }
+
+    #[test]
+    fn validation_errors_are_rebuilt_from_their_details() {
+        let HostError::Validation(error) = raised(
+            r#"{"error": {"kind": "validation", "title": "Order", "errors": [
+                {"type": "int_parsing", "loc": ["lines", 0, "qty"], "input": "x"},
+                {"type": "greater_than", "loc": [], "input": 0, "ctx": {"gt": 0}},
+                {"type": "my_rule", "loc": ["a"], "msg": "not my kind", "ctx": {"k": 1}}
+            ]}}"#,
+        ) else {
+            panic!("not a validation error")
+        };
+        assert_eq!(error.title(), "Order");
+        let lines = error.line_errors();
+        assert_eq!(lines.len(), 3);
+        assert_eq!(lines[0].error_type.type_string(), "int_parsing");
+        assert_eq!(
+            lines[0].location.items(),
+            vec![LocItem::from("lines"), LocItem::I(0), LocItem::from("qty")]
+        );
+        assert_eq!(lines[1].error_type.type_string(), "greater_than");
+        assert_eq!(lines[2].error_type.type_string(), "my_rule");
+        assert_eq!(lines[2].input_value, Value::None, "no input given");
+    }
+
+    #[test]
+    fn malformed_replies_are_internal_errors() {
+        let prefix = "Invalid reply from a host function: ";
+        assert!(bad("{").starts_with(&format!("{prefix}Invalid JSON")));
+        assert_eq!(bad("[1]"), format!("{prefix}the reply should be an object"));
+        assert_eq!(
+            bad("{}"),
+            format!("{prefix}the reply needs `ok` or `error`")
+        );
+        assert_eq!(
+            bad(r#"{"error": 1}"#),
+            format!("{prefix}the reply needs `ok` or `error`")
+        );
+        assert_eq!(
+            bad(r#"{"error": {"kind": 1}}"#),
+            format!("{prefix}`kind` should be a string")
+        );
+        assert_eq!(
+            bad(r#"{"error": {"kind": "value"}}"#),
+            format!("{prefix}`message` should be a string")
+        );
+        assert_eq!(
+            bad(r#"{"error": {"kind": "nope"}}"#),
+            format!("{prefix}unknown error kind `nope`")
+        );
+        assert_eq!(
+            bad(
+                r#"{"error": {"kind": "custom", "error_type": "t", "message_template": "m", "context": 1}}"#
+            ),
+            format!("{prefix}`context` should be an object")
+        );
+        assert_eq!(
+            bad(r#"{"error": {"kind": "other", "message": "died"}}"#),
+            format!("{prefix}`other` errors need the host's `id`")
+        );
+        assert_eq!(
+            bad(r#"{"error": {"kind": "other", "id": -1, "message": "died"}}"#),
+            format!("{prefix}bad `id`")
+        );
+        assert_eq!(
+            bad(r#"{"error": {"kind": "validation", "title": "T", "errors": 1}}"#),
+            format!("{prefix}`errors` should be a list")
+        );
+        assert_eq!(
+            bad(r#"{"error": {"kind": "validation", "title": "T", "errors": [1]}}"#),
+            format!("{prefix}each error should be an object")
+        );
+        assert_eq!(
+            bad(
+                r#"{"error": {"kind": "validation", "title": "T", "errors": [{"type": "mine", "loc": []}]}}"#
+            ),
+            format!("{prefix}`msg` should be a string"),
+            "a custom error type needs its message"
+        );
+    }
+
+    #[test]
+    fn handler_results_keep_their_kind() {
+        assert_eq!(handler_envelope(Ok(Value::Int(1))), r#"{"ok":1}"#);
+        assert_eq!(
+            handler_envelope(Err(HostError::Omit)),
+            r#"{"error":{"type":"PydanticOmit","message":"PydanticOmit()"}}"#
+        );
+        assert_eq!(
+            handler_envelope(Err(HostError::UseDefault)),
+            r#"{"error":{"type":"PydanticUseDefault","message":"PydanticUseDefault()"}}"#
+        );
+        assert_eq!(
+            handler_envelope(Err(HostError::Core(CoreError::Type("t".into())))),
+            r#"{"error":{"type":"TypeError","message":"t"}}"#
+        );
+        assert!(
+            handler_envelope(Err(HostError::Other(HostException::new("died", 3_u64))))
+                .contains("died")
+        );
+        assert_eq!(
+            handler_envelope(Err(HostError::Serialization(
+                SerializeError::Serialization("cannot".into())
+            ))),
+            r#"{"error":{"type":"PydanticSerializationError","message":"cannot"}}"#
+        );
+        assert_eq!(
+            handler_envelope(Err(HostError::Value("bad".into()))),
+            r#"{"error":{"type":"InternalError","message":"unexpected handler failure: ValueError: bad"}}"#
+        );
+    }
+}
