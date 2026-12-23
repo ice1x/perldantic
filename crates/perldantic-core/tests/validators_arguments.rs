@@ -178,3 +178,121 @@ fn arguments_need_a_custom_serializer() {
         "{err}"
     );
 }
+
+/// The schema error building `schema` gives.
+fn schema_error(schema: &str) -> String {
+    match SchemaValidator::new(&j(schema), None) {
+        Ok(_) => panic!("expected a schema error"),
+        Err(e) => e.to_string(),
+    }
+}
+
+#[test]
+fn schemas_arguments_refuse() {
+    let cases = [
+        (
+            r#"{"type": "arguments", "arguments_schema": [{"name": "a", "schema": {"type": "int"}}], "var_kwargs_mode": "odd"}"#,
+            "Invalid var_kwargs mode: `odd`, expected `uniform` or `unpacked-typed-dict`",
+        ),
+        (
+            r#"{"type": "arguments", "arguments_schema": [{"name": "a", "schema": {"type": "int", "gt": "x"}}]}"#,
+            "Parameter 'a':\n  SchemaError: Error building \"int\" validator:\n  ValueError: 'gt' must be coercible to an integer",
+        ),
+        (
+            r#"{"type": "arguments", "arguments_schema": [{"name": "a", "schema": {"type": "default", "schema": {"type": "int"}, "on_error": "omit"}}]}"#,
+            "Parameter 'a': omit_on_error cannot be used with arguments",
+        ),
+        (
+            r#"{"type": "arguments", "arguments_schema": [
+                {"name": "a", "schema": {"type": "default", "schema": {"type": "int"}, "default": 1}},
+                {"name": "b", "schema": {"type": "int"}}]}"#,
+            "Non-default argument 'b' follows default argument",
+        ),
+        (
+            r#"{"type": "arguments", "arguments_schema": [{"name": "a", "schema": {"type": "int"}}], "var_kwargs_mode": "unpacked-typed-dict"}"#,
+            "`var_kwargs_schema` must be specified when `var_kwargs_mode` is `'unpacked-typed-dict'`",
+        ),
+    ];
+    for (schema, message) in cases {
+        let error = schema_error(schema);
+        assert_eq!(
+            error,
+            format!("Error building \"arguments\" validator:\n  SchemaError: {message}")
+        );
+    }
+}
+
+#[test]
+fn keyword_names_must_be_strings() {
+    let v = validator(
+        r#"{"type": "arguments", "arguments_schema": [{"name": "a", "schema": {"type": "int"}}],
+            "var_kwargs_schema": {"type": "int"}}"#,
+    );
+    let opts = ValidateOptions::default();
+    let mut kwargs = Dict::new();
+    kwargs.insert(Value::Int(1), Value::Int(2));
+    let call = Value::ArgsKwargs(Box::new(ArgsKwargs::new(vec![Value::Int(1)], kwargs)));
+    let invalid_key = vec![(
+        "invalid_key".to_owned(),
+        "[1]".to_owned(),
+        "Keys should be strings".to_owned(),
+    )];
+    assert_eq!(errors(v.validate_value(&call, &opts)), invalid_key);
+    let mut dict = Dict::new();
+    dict.insert(Value::from("a"), Value::Int(1));
+    dict.insert(Value::Int(2), Value::Int(3));
+    assert_eq!(
+        errors(v.validate_value(&Value::Dict(dict), &opts)),
+        vec![(
+            "invalid_key".to_owned(),
+            "[2]".to_owned(),
+            "Keys should be strings".to_owned(),
+        )]
+    );
+}
+
+#[test]
+fn keywords_unpacked_into_a_typed_dict() {
+    let v = validator(
+        r#"{"type": "arguments", "arguments_schema": [{"name": "a", "schema": {"type": "int"}}],
+            "var_kwargs_mode": "unpacked-typed-dict",
+            "var_kwargs_schema": {"type": "typed-dict", "fields": {"x": {"type": "typed-dict-field", "schema": {"type": "int"}}}}}"#,
+    );
+    let opts = ValidateOptions::default();
+    assert_eq!(
+        v.validate_value(&args(vec![Value::Int(1)], &[("x", Value::Int(2))]), &opts)
+            .unwrap(),
+        out(vec![Value::Int(1)], &[("x", Value::Int(2))])
+    );
+    assert_eq!(
+        v.validate_value(
+            &args(
+                vec![Value::Int(1)],
+                &[("x", Value::Int(2)), ("y", Value::Int(3))]
+            ),
+            &opts
+        )
+        .unwrap(),
+        out(vec![Value::Int(1)], &[("x", Value::Int(2))]),
+        "what the typed dict ignores is dropped"
+    );
+    assert_eq!(
+        errors(v.validate_value(
+            &args(vec![Value::Int(1)], &[("x", Value::from("q"))]),
+            &opts
+        )),
+        vec![(
+            "int_parsing".to_owned(),
+            "['x']".to_owned(),
+            "Input should be a valid integer, unable to parse string as an integer".to_owned(),
+        )]
+    );
+    assert_eq!(
+        errors(v.validate_value(&args(vec![Value::Int(1)], &[]), &opts)),
+        vec![(
+            "missing".to_owned(),
+            "['x']".to_owned(),
+            "Field required".to_owned()
+        )]
+    );
+}
