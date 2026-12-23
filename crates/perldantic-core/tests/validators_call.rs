@@ -176,7 +176,7 @@ fn call_over(arguments: &str, function: Option<Value>) -> Value {
 #[test]
 fn what_the_arguments_validator_must_give() {
     let doubled = function("double", |args, kwargs| {
-        assert!(args.is_empty());
+        assert_eq!(args, Vec::<Value>::new());
         match kwargs.get_str("a") {
             Some(Value::Int(i)) => Ok(Value::Int(i * 2)),
             other => panic!("{other:?}"),
