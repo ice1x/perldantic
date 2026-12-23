@@ -68,8 +68,12 @@ jobs:
       - name: Measure
         working-directory: tools
         run: |
-          python -m measure.coverage --out ../coverage
+          # the targets of docs/COVERAGE.md; the summary is kept also when one is missed
+          status=0
+          python -m measure.coverage --out ../coverage \
+            --fail-under-lines 98 --fail-under-perl 98 || status=$?
           cat ../coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit $status
       - uses: actions/upload-artifact@v4
         if: always()
         with:

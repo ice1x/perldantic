@@ -77,6 +77,13 @@ every field of every object afterwards is slower than building them in full. Met
 numbers and where the time goes: [docs/BENCHMARKS.md](docs/BENCHMARKS.md); reproduce with
 `perl -Iblib/lib -Iblib/arch tools/bench/compare.pl 200`.
 
+## Tests
+
+`cargo test --workspace` runs the Rust core's tests, including the cases recorded from
+pydantic-core; `make test` runs the Perl tests. CI requires 98% coverage of the Rust core's
+lines (under both suites) and of the Perl modules' statements: see
+[docs/COVERAGE.md](docs/COVERAGE.md).
+
 ## Tasks
 
 - [x] 00001 — Scaffold & upstream import
