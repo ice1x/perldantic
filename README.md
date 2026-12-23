@@ -164,6 +164,6 @@ numbers and where the time goes: [docs/BENCHMARKS.md](docs/BENCHMARKS.md); repro
   - [x] 00083 — Measuring it: the Rust core under the Rust and the Perl tests together, the Perl modules with Devel::Cover, in CI
   - [ ] 00084 — Tests for what the report shows uncovered
   - [ ] 00085 — A CI gate below 98%
-- [ ] 00086 — The schema options still refused as "host callbacks are not implemented", now that host functions work: `default_factory`, an enum's `missing`, a model's `post_init` and `custom_init`, a `json` serializer's `round_trip`, `pydantic_js_functions` and a callable `pydantic_js_extra` (`serialization_exclude_if` is done)
+- [ ] 00086 — The schema options still refused as "host callbacks are not implemented", now that host functions work: `serialization_exclude_if`, `default_factory`, an enum's `missing` (`_missing_` in Perl) and the `round_trip` option are done; `pydantic_js_functions` and a callable `pydantic_js_extra` remain; a model's `post_init` and `custom_init` stay refused, as the host builds objects after validation (docs/DIVERGENCES.md #23)
 
 MIT — see [LICENSE](LICENSE) and `NOTICE`.
