@@ -13,6 +13,7 @@ use std::sync::Arc;
 use crate::core_error::CoreError;
 use crate::errors::{ErrorType, LocItem, ValError, ValidationError};
 use crate::input::InputType;
+use crate::json_schema::{JsonSchemaError, JsonSchemaMode};
 use crate::value::{Dict, Value};
 
 /// A function of the host language.
@@ -98,6 +99,34 @@ pub enum HostCall<'a> {
     },
     /// The function of a `call` schema: `f(*args, **kwargs)` with the validated arguments.
     Call { args: Vec<Value>, kwargs: Dict },
+    /// A function of `pydantic_js_functions` or `pydantic_js_annotation_functions` in a
+    /// schema's metadata: `f(schema, handler)` returns the JSON Schema of `schema`, usually by
+    /// changing what the handler generates. `mode` is the handler's `mode`.
+    JsonSchema {
+        schema: Value,
+        handler: &'a mut dyn JsonSchemaHandler,
+        mode: JsonSchemaMode,
+    },
+    /// A `json_schema_extra` function: a callable `pydantic_js_extra` in a schema's metadata,
+    /// or `json_schema_extra` in a model's config (with the model's `class`). Python's
+    /// function changes `json_schema` in place; here it returns the changed schema, or `None`
+    /// to keep it.
+    JsonSchemaExtra {
+        json_schema: Dict,
+        class: Option<String>,
+    },
+}
+
+/// The `handler` of a JSON Schema function (upstream `GetJsonSchemaHandler`).
+pub trait JsonSchemaHandler {
+    /// Generate the JSON Schema of a core schema, with the functions that the calling one
+    /// wraps.
+    fn generate(&mut self, schema: Value) -> Result<Value, JsonSchemaError>;
+
+    /// The definition a `{"$ref": ...}` JSON Schema refers to (a copy: changing it changes
+    /// the definition only when a function returns it); any other schema is returned as it
+    /// is.
+    fn resolve_ref_schema(&mut self, json_schema: Value) -> Result<Value, JsonSchemaError>;
 }
 
 /// What upstream passes to validator functions that take `info` (`ValidationInfo`).
@@ -181,6 +210,14 @@ pub enum HostError {
     Serialization(crate::serializers::SerializeError),
     /// Any other exception: it aborts validation and reaches the caller unchanged.
     Other(HostException),
+    /// A JSON Schema generation error, e.g. from a JSON Schema function's handler, re-raised.
+    JsonSchema(JsonSchemaError),
+}
+
+impl From<JsonSchemaError> for HostError {
+    fn from(error: JsonSchemaError) -> Self {
+        Self::JsonSchema(error)
+    }
 }
 
 /// An exception of the host language that passes through the core unchanged, e.g. a Perl
@@ -264,6 +301,10 @@ impl HostError {
                 crate::serializers::SerializeError::Core(error) => error,
                 other => CoreError::Value(other.py_display()),
             }),
+            Self::JsonSchema(error) => ValError::InternalErr(match error {
+                JsonSchemaError::Core(error) => error,
+                other => CoreError::Value(other.to_string()),
+            }),
         }
     }
 }
@@ -327,6 +368,7 @@ impl fmt::Display for HostError {
             Self::Core(error) => write!(f, "{}: {error}", error.kind().python_name()),
             Self::Serialization(error) => f.write_str(&error.py_display()),
             Self::Other(exception) => f.write_str(exception.message()),
+            Self::JsonSchema(error) => write!(f, "{}: {error}", error.python_name()),
         }
     }
 }
@@ -551,5 +593,23 @@ mod tests {
         assert!(matches!(core, CoreError::Type(_)));
         let host = internal(HostError::Other(exception("died")).into_call_error());
         assert!(matches!(host, CoreError::Host(e) if e.message() == "died"));
+    }
+
+    #[test]
+    fn json_schema_errors_keep_their_kind() {
+        let invalid = HostError::from(JsonSchemaError::InvalidForJsonSchema("no".into()));
+        assert_eq!(invalid.to_string(), "PydanticInvalidForJsonSchema: no");
+        let core = HostError::from(JsonSchemaError::Core(CoreError::Key("k".into())));
+        assert_eq!(core.to_string(), "KeyError: 'k'");
+        // they abort validation, should a validator function raise one
+        let input = Value::from("x");
+        assert!(matches!(
+            internal(core.into_val_error(&input)),
+            CoreError::Key(_)
+        ));
+        assert!(matches!(
+            internal(invalid.into_val_error(&input)),
+            CoreError::Value(message) if message == "no"
+        ));
     }
 }

@@ -5,12 +5,13 @@ use std::ffi::{CStr, CString, c_char, c_void};
 use std::ptr;
 
 use perldantic_ffi::host::{
-    PdReply, pd_host_reply, pd_serializer_handler_call, pd_set_host_callback,
-    pd_validator_handler_call,
+    PdReply, pd_host_reply, pd_json_schema_handler_call, pd_json_schema_handler_resolve_ref,
+    pd_serializer_handler_call, pd_set_host_callback, pd_validator_handler_call,
 };
 use perldantic_ffi::{
-    PdSerializer, PdValidator, pd_serializer_free, pd_serializer_new, pd_serializer_to_json,
-    pd_string_free, pd_validator_free, pd_validator_new, pd_validator_validate,
+    PdSerializer, PdValidator, pd_json_schema, pd_serializer_free, pd_serializer_new,
+    pd_serializer_to_json, pd_string_free, pd_validator_free, pd_validator_new,
+    pd_validator_validate,
 };
 use serde_json::{Value as Json, json};
 
@@ -106,6 +107,37 @@ unsafe extern "C" fn host(id: u64, call: *const c_char, slot: *mut PdReply) {
         11 => {
             assert_eq!(call["call"], "call");
             json!({"ok": [call["args"], call["kwargs"]]})
+        }
+        // a JSON Schema function: the handler's schema, resolved, with the mode as `examples`
+        12 => {
+            assert_eq!(call["call"], "json_schema");
+            let schema = c(&call["schema"].to_string());
+            // SAFETY: the handler of this call, which is still running.
+            let generated =
+                take(unsafe { pd_json_schema_handler_call(handler_of(&call), schema.as_ptr()) });
+            let generated = c(&generated["ok"].to_string());
+            // SAFETY: as above.
+            let resolved = take(unsafe {
+                pd_json_schema_handler_resolve_ref(handler_of(&call), generated.as_ptr())
+            });
+            let mut resolved = resolved["ok"].clone();
+            resolved["examples"] = json!([call["mode"]]);
+            json!({"ok": resolved})
+        }
+        // a JSON Schema function whose handler fails: what the handler raised comes back
+        13 => {
+            let schema = c(r#"{"type": "is-instance", "cls": "Path"}"#);
+            // SAFETY: as above.
+            let failed =
+                take(unsafe { pd_json_schema_handler_call(handler_of(&call), schema.as_ptr()) });
+            json!({"ok": failed})
+        }
+        // a json_schema_extra function: names the class
+        14 => {
+            assert_eq!(call["call"], "json_schema_extra");
+            let mut json_schema = call["json_schema"].clone();
+            json_schema["x-class"] = call["class"].clone();
+            json!({"ok": json_schema})
         }
         other => panic!("unknown function {other}"),
     };
@@ -293,4 +325,90 @@ fn called_functions_get_the_arguments() {
     );
     // SAFETY: a handle from pd_validator_new, freed once.
     unsafe { pd_validator_free(handle) };
+}
+
+fn json_schema(schema: &Json, options: &str) -> Json {
+    let schema = c(&schema.to_string());
+    let options = c(options);
+    // SAFETY: valid strings.
+    take(unsafe { pd_json_schema(schema.as_ptr(), ptr::null(), options.as_ptr()) })
+}
+
+#[test]
+fn json_schema_functions_run_in_the_host() {
+    register();
+    let schema = json!({
+        "type": "definitions",
+        "schema": {"type": "list", "items_schema": {
+            "type": "definition-ref", "schema_ref": "Thing",
+            "metadata": {"pydantic_js_functions": [function(12, "examples")]},
+        }},
+        "definitions": [{"type": "int", "ref": "Thing"}],
+    });
+    assert_eq!(
+        json_schema(&schema, r#"{"mode": "serialization"}"#),
+        json!({"ok": {"items": {"examples": ["serialization"], "type": "integer"}, "type": "array"},
+               "warnings": []})
+    );
+    let schema = json!({"type": "int", "metadata": {
+        "pydantic_js_functions": [function(13, "failing")],
+    }});
+    assert_eq!(
+        json_schema(&schema, "{}"),
+        json!({"ok": {"error": {
+            "type": "PydanticInvalidForJsonSchema",
+            "message": "Cannot generate a JsonSchema for core_schema.IsInstanceSchema (<class 'Path'>)",
+        }}, "warnings": []})
+    );
+    let schema = json!({
+        "type": "model", "cls": "Ticket",
+        "schema": {"type": "model-fields", "fields": {}},
+        "config": {"json_schema_extra": function(14, "extra")},
+    });
+    assert_eq!(
+        json_schema(&schema, "{}")["ok"],
+        json!({"properties": {}, "title": "Ticket", "type": "object", "x-class": "Ticket"})
+    );
+}
+
+#[test]
+fn what_json_schema_functions_raise_reaches_the_host_again() {
+    register();
+    let schema =
+        json!({"type": "int", "metadata": {"pydantic_js_functions": [function(3, "dies")]}});
+    assert_eq!(
+        json_schema(&schema, "{}"),
+        json!({"error": {"type": "HostException", "message": "Died: kaput", "id": 99}})
+    );
+}
+
+#[test]
+fn json_schema_handler_calls_check_their_arguments() {
+    let schema = c("{}");
+    let not_json = c("{");
+    // SAFETY: null handlers and bad strings are what is tested; no handler is dereferenced
+    // before its argument is read.
+    unsafe {
+        assert_eq!(
+            take(pd_json_schema_handler_call(
+                ptr::null_mut(),
+                schema.as_ptr()
+            ))["error"]["message"],
+            "`handler` is a null pointer"
+        );
+        assert_eq!(
+            take(pd_json_schema_handler_resolve_ref(
+                ptr::null_mut(),
+                schema.as_ptr()
+            ))["error"]["message"],
+            "`handler` is a null pointer"
+        );
+        assert_eq!(
+            take(pd_json_schema_handler_call(
+                ptr::null_mut(),
+                not_json.as_ptr()
+            ))["error"]["type"],
+            "ValueError"
+        );
+    }
 }

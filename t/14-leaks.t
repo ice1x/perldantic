@@ -75,6 +75,18 @@ no_leaks_ok {
     $ser->to_json(5, {indent => 2});
 } 'serialization and warnings';
 no_leaks_ok { Perldantic::FFI::json_schema({type => 'tuple', items_schema => [{type => 'bytes'}]}) } 'json_schema';
+{
+    my $examples = sub ($schema, $handler) {
+        my $json_schema = $handler->resolve_ref_schema($handler->($schema));
+        $json_schema->{examples} = [1];
+        return $json_schema;
+    };
+    my $schema = {type => 'int', metadata => {pydantic_js_functions => [$examples],
+        pydantic_js_extra => sub ($json_schema) { $json_schema->{x} = 1 }}};
+    no_leaks_ok { Perldantic::FFI::json_schema($schema) } 'JSON Schema functions';
+    my $dies = {type => 'int', metadata => {pydantic_js_functions => [sub { die "no\n" }]}};
+    no_leaks_ok { local $@; eval { Perldantic::FFI::json_schema($dies) } } 'JSON Schema function errors';
+}
 no_leaks_ok { Perldantic::Wire::decode(Perldantic::Wire::encode([tuple(1, 0.1), bytes('b'), {a => undef}])) } 'wire codec';
 
 no_leaks_ok {

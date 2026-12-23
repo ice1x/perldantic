@@ -201,4 +201,4 @@ plus every JSON Schema pydantic's own test suite generates.
 
 | Upstream file | Perldantic file | Priority | Status | Notes |
 |---|---|---|---|---|
-| `pydantic/json_schema.py` | `crates/perldantic-core/src/json_schema/` | P0 | partial | `GenerateJsonSchema.generate` for the P0 schema types, dates/times/datetimes/timedeltas, decimals, UUIDs, URLs, sets, chains and JSON; `generate_definitions` (`models_json_schema`), other P1 types and callables later; model config from the schema (DIVERGENCES #15) |
+| `pydantic/json_schema.py` | `crates/perldantic-core/src/json_schema/` | P0 | partial | `GenerateJsonSchema.generate` for the P0 schema types, dates/times/datetimes/timedeltas, decimals, UUIDs, URLs, sets, chains and JSON; `generate_definitions` (`models_json_schema`), other P1 types later; `pydantic_js_functions` and `json_schema_extra` functions are host functions (DIVERGENCES #24); model config from the schema (DIVERGENCES #15) |
