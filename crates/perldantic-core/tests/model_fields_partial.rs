@@ -39,3 +39,67 @@ fn partial_model_fields_keep_their_errors() {
         assert_eq!(errors, [(kind.to_owned(), loc.to_owned())], "{input}");
     }
 }
+
+/// A call's `extra` overrides the schema's, for model fields and typed dicts, from Python input
+/// and from JSON (outcomes from pydantic-core 2.49).
+#[test]
+fn extra_of_the_call_overrides_the_schema() {
+    use perldantic_core::ExtraBehavior;
+    let model_fields = SchemaValidator::new(
+        &Value::from_json(
+            r#"{"type": "model-fields", "extra_behavior": "forbid",
+                "fields": {"a": {"type": "model-field", "schema": {"type": "int"}}}}"#,
+        )
+        .unwrap(),
+        None,
+    )
+    .unwrap();
+    let typed_dict = SchemaValidator::new(
+        &Value::from_json(
+            r#"{"type": "typed-dict", "extra_behavior": "forbid",
+                "fields": {"a": {"type": "typed-dict-field", "schema": {"type": "int"}}}}"#,
+        )
+        .unwrap(),
+        None,
+    )
+    .unwrap();
+    let input = r#"{"a": 1, "z": 2}"#;
+    let j = |s: &str| Value::from_json(s).unwrap();
+    let fields_set = |keys: &[&str]| Value::Set(keys.iter().map(|&k| Value::from(k)).collect());
+    for (extra, model_expected, dict_expected) in [
+        (
+            ExtraBehavior::Ignore,
+            Value::Tuple(vec![j(r#"{"a": 1}"#), Value::None, fields_set(&["a"])]),
+            j(r#"{"a": 1}"#),
+        ),
+        (
+            ExtraBehavior::Allow,
+            Value::Tuple(vec![
+                j(r#"{"a": 1}"#),
+                j(r#"{"z": 2}"#),
+                fields_set(&["a", "z"]),
+            ]),
+            j(input),
+        ),
+    ] {
+        let options = ValidateOptions {
+            extra_behavior: Some(extra),
+            ..ValidateOptions::default()
+        };
+        for (validator, expected) in [
+            (&model_fields, &model_expected),
+            (&typed_dict, &dict_expected),
+        ] {
+            assert_eq!(
+                &validator.validate_value(&j(input), &options).unwrap(),
+                expected,
+                "{extra:?}"
+            );
+            assert_eq!(
+                &validator.validate_json(input, &options).unwrap(),
+                expected,
+                "{extra:?}"
+            );
+        }
+    }
+}
