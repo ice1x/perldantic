@@ -212,11 +212,20 @@ fn default_schema_errors() {
         build_error(r#"{"type": "default", "schema": {"type": "int"}, "on_error": "bogus"}"#),
         "Error building \"default\" validator:\n  SchemaError: `on_error` should be 'raise', 'omit' or 'default', got 'bogus'"
     );
-    // Host callbacks do not exist yet, so a factory cannot be called.
-    assert_eq!(
-        build_error(r#"{"type": "default", "schema": {"type": "int"}, "default_factory": 2}"#),
-        "Error building \"default\" validator:\n  SchemaError: `default_factory` is not supported yet: host callbacks are not implemented"
-    );
+    // pydantic-core fails when it calls it; the port refuses it when building
+    match SchemaValidator::new(
+        &Value::from_json(
+            r#"{"type": "default", "schema": {"type": "int"}, "default_factory": 2}"#,
+        )
+        .unwrap(),
+        None,
+    ) {
+        Err(e) => assert_eq!(
+            e.to_string(),
+            "Error building \"default\" validator:\n  TypeError: 'int' object is not callable"
+        ),
+        Ok(_) => panic!("expected a schema error"),
+    }
 }
 
 #[test]
