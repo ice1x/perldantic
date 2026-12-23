@@ -3309,5 +3309,766 @@
    }
   },
   "warnings": []
+ },
+ {
+  "id": "tagged_union_alias_paths_multi",
+  "schema": {
+   "type": "tagged-union",
+   "choices": {
+    "cat": {
+     "type": "model",
+     "cls": {
+      "$class": "Cat"
+     },
+     "schema": {
+      "type": "model-fields",
+      "fields": {
+       "kind": {
+        "type": "model-field",
+        "schema": {
+         "type": "literal",
+         "expected": [
+          "cat"
+         ]
+        }
+       },
+       "meow": {
+        "type": "model-field",
+        "schema": {
+         "type": "int"
+        }
+       }
+      }
+     },
+     "ref": "z.Cat:7"
+    },
+    "dog": {
+     "type": "model",
+     "cls": {
+      "$class": "Dog"
+     },
+     "schema": {
+      "type": "model-fields",
+      "fields": {
+       "kind": {
+        "type": "model-field",
+        "schema": {
+         "type": "literal",
+         "expected": [
+          "dog"
+         ]
+        },
+        "validation_alias": "Kind"
+       },
+       "bark": {
+        "type": "model-field",
+        "schema": {
+         "type": "float"
+        }
+       }
+      }
+     },
+     "ref": "z.Dog:8"
+    }
+   },
+   "discriminator": [
+    [
+     "x",
+     "y"
+    ],
+    [
+     "kind"
+    ]
+   ]
+  },
+  "config": null,
+  "mode": "serialization",
+  "options": {},
+  "expected": {
+   "json_schema": {
+    "$dict": [
+     [
+      "$defs",
+      {
+       "Cat": {
+        "properties": {
+         "kind": {
+          "const": "cat",
+          "title": "Kind",
+          "type": "string"
+         },
+         "meow": {
+          "title": "Meow",
+          "type": "integer"
+         }
+        },
+        "required": [
+         "kind",
+         "meow"
+        ],
+        "title": "Cat",
+        "type": "object"
+       },
+       "Dog": {
+        "properties": {
+         "kind": {
+          "const": "dog",
+          "title": "Kind",
+          "type": "string"
+         },
+         "bark": {
+          "title": "Bark",
+          "type": "number"
+         }
+        },
+        "required": [
+         "kind",
+         "bark"
+        ],
+        "title": "Dog",
+        "type": "object"
+       }
+      }
+     ],
+     [
+      "discriminator",
+      {
+       "mapping": {
+        "cat": "#/$defs/Cat",
+        "dog": "#/$defs/Dog"
+       },
+       "propertyName": "kind"
+      }
+     ],
+     [
+      "oneOf",
+      [
+       {
+        "$dict": [
+         [
+          "$ref",
+          "#/$defs/Cat"
+         ]
+        ]
+       },
+       {
+        "$dict": [
+         [
+          "$ref",
+          "#/$defs/Dog"
+         ]
+        ]
+       }
+      ]
+     ]
+    ]
+   }
+  },
+  "warnings": []
+ },
+ {
+  "id": "tagged_union_alias_paths_absent",
+  "schema": {
+   "type": "tagged-union",
+   "choices": {
+    "cat": {
+     "type": "model",
+     "cls": {
+      "$class": "Cat"
+     },
+     "schema": {
+      "type": "model-fields",
+      "fields": {
+       "kind": {
+        "type": "model-field",
+        "schema": {
+         "type": "literal",
+         "expected": [
+          "cat"
+         ]
+        }
+       },
+       "meow": {
+        "type": "model-field",
+        "schema": {
+         "type": "int"
+        }
+       }
+      }
+     },
+     "ref": "z.Cat:7"
+    },
+    "dog": {
+     "type": "model",
+     "cls": {
+      "$class": "Dog"
+     },
+     "schema": {
+      "type": "model-fields",
+      "fields": {
+       "kind": {
+        "type": "model-field",
+        "schema": {
+         "type": "literal",
+         "expected": [
+          "dog"
+         ]
+        },
+        "validation_alias": "Kind"
+       },
+       "bark": {
+        "type": "model-field",
+        "schema": {
+         "type": "float"
+        }
+       }
+      }
+     },
+     "ref": "z.Dog:8"
+    }
+   },
+   "discriminator": [
+    [
+     "nope"
+    ],
+    [
+     "other"
+    ]
+   ]
+  },
+  "config": null,
+  "mode": "validation",
+  "options": {},
+  "expected": {
+   "json_schema": {
+    "$dict": [
+     [
+      "$defs",
+      {
+       "Cat": {
+        "properties": {
+         "kind": {
+          "const": "cat",
+          "title": "Kind",
+          "type": "string"
+         },
+         "meow": {
+          "title": "Meow",
+          "type": "integer"
+         }
+        },
+        "required": [
+         "kind",
+         "meow"
+        ],
+        "title": "Cat",
+        "type": "object"
+       },
+       "Dog": {
+        "properties": {
+         "Kind": {
+          "const": "dog",
+          "title": "Kind",
+          "type": "string"
+         },
+         "bark": {
+          "title": "Bark",
+          "type": "number"
+         }
+        },
+        "required": [
+         "Kind",
+         "bark"
+        ],
+        "title": "Dog",
+        "type": "object"
+       }
+      }
+     ],
+     [
+      "oneOf",
+      [
+       {
+        "$dict": [
+         [
+          "$ref",
+          "#/$defs/Cat"
+         ]
+        ]
+       },
+       {
+        "$dict": [
+         [
+          "$ref",
+          "#/$defs/Dog"
+         ]
+        ]
+       }
+      ]
+     ]
+    ]
+   }
+  },
+  "warnings": []
+ },
+ {
+  "id": "tagged_union_recursive_alias_paths",
+  "schema": {
+   "type": "definitions",
+   "schema": {
+    "type": "definition-ref",
+    "schema_ref": "t.Tree:10"
+   },
+   "definitions": [
+    {
+     "type": "model",
+     "cls": {
+      "$class": "Tree"
+     },
+     "schema": {
+      "type": "model-fields",
+      "fields": {
+       "kind": {
+        "type": "model-field",
+        "schema": {
+         "type": "literal",
+         "expected": [
+          "tree"
+         ]
+        }
+       },
+       "next": {
+        "type": "model-field",
+        "schema": {
+         "type": "nullable",
+         "schema": {
+          "type": "tagged-union",
+          "choices": {
+           "tree": {
+            "type": "definition-ref",
+            "schema_ref": "t.Tree:10"
+           },
+           "leaf": {
+            "type": "model",
+            "cls": {
+             "$class": "Leaf"
+            },
+            "schema": {
+             "type": "model-fields",
+             "fields": {
+              "kind": {
+               "type": "model-field",
+               "schema": {
+                "type": "literal",
+                "expected": [
+                 "leaf"
+                ]
+               }
+              }
+             }
+            },
+            "ref": "t.Leaf:11"
+           }
+          },
+          "discriminator": [
+           [
+            "kind"
+           ],
+           [
+            "type"
+           ]
+          ]
+         }
+        }
+       }
+      }
+     },
+     "ref": "t.Tree:10"
+    }
+   ]
+  },
+  "config": null,
+  "mode": "validation",
+  "options": {},
+  "expected": {
+   "json_schema": {
+    "$dict": [
+     [
+      "$defs",
+      {
+       "Leaf": {
+        "properties": {
+         "kind": {
+          "const": "leaf",
+          "title": "Kind",
+          "type": "string"
+         }
+        },
+        "required": [
+         "kind"
+        ],
+        "title": "Leaf",
+        "type": "object"
+       },
+       "Tree": {
+        "properties": {
+         "kind": {
+          "const": "tree",
+          "title": "Kind",
+          "type": "string"
+         },
+         "next": {
+          "anyOf": [
+           {
+            "oneOf": [
+             {
+              "$dict": [
+               [
+                "$ref",
+                "#/$defs/Tree"
+               ]
+              ]
+             },
+             {
+              "$dict": [
+               [
+                "$ref",
+                "#/$defs/Leaf"
+               ]
+              ]
+             }
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "title": "Next"
+         }
+        },
+        "required": [
+         "kind",
+         "next"
+        ],
+        "title": "Tree",
+        "type": "object"
+       }
+      }
+     ],
+     [
+      "$ref",
+      "#/$defs/Tree"
+     ]
+    ]
+   }
+  },
+  "warnings": [
+   "Cannot update undefined schema for $ref=#/$defs/t__Tree-Input__1 [skipped-discriminator]",
+   "Cannot update undefined schema for $ref=#/$defs/t__Tree-Input__1 [skipped-discriminator]"
+  ]
+ },
+ {
+  "id": "recursive_model_http_ref_template",
+  "schema": {
+   "type": "definitions",
+   "schema": {
+    "type": "definition-ref",
+    "schema_ref": "app.Node:2"
+   },
+   "definitions": [
+    {
+     "type": "model",
+     "cls": {
+      "$class": "Node"
+     },
+     "schema": {
+      "type": "model-fields",
+      "fields": {
+       "value": {
+        "type": "model-field",
+        "schema": {
+         "type": "int"
+        }
+       },
+       "children": {
+        "type": "model-field",
+        "schema": {
+         "type": "default",
+         "schema": {
+          "type": "list",
+          "items_schema": {
+           "type": "definition-ref",
+           "schema_ref": "app.Node:2"
+          }
+         },
+         "default": []
+        }
+       }
+      }
+     },
+     "ref": "app.Node:2"
+    }
+   ]
+  },
+  "config": null,
+  "mode": "validation",
+  "options": {
+   "ref_template": "https://example.com/{model}.json"
+  },
+  "expected": {
+   "json_schema": {
+    "$dict": [
+     [
+      "$defs",
+      {
+       "Node": {
+        "properties": {
+         "value": {
+          "title": "Value",
+          "type": "integer"
+         },
+         "children": {
+          "default": [],
+          "items": {
+           "$dict": [
+            [
+             "$ref",
+             "https://example.com/Node.json"
+            ]
+           ]
+          },
+          "title": "Children",
+          "type": "array"
+         }
+        },
+        "required": [
+         "value"
+        ],
+        "title": "Node",
+        "type": "object"
+       }
+      }
+     ],
+     [
+      "$ref",
+      "https://example.com/Node.json"
+     ]
+    ]
+   }
+  },
+  "warnings": []
+ },
+ {
+  "id": "enum_bool_and_none",
+  "schema": {
+   "type": "enum",
+   "cls": {
+    "$class": "Flag"
+   },
+   "members": [
+    {
+     "$enum": [
+      "Flag",
+      "ON",
+      true,
+      null,
+      false
+     ]
+    },
+    {
+     "$enum": [
+      "Flag",
+      "NOTHING",
+      null,
+      null,
+      false
+     ]
+    }
+   ]
+  },
+  "config": null,
+  "mode": "validation",
+  "options": {},
+  "expected": {
+   "json_schema": {
+    "enum": [
+     true,
+     null
+    ],
+    "title": "Flag"
+   }
+  },
+  "warnings": []
+ },
+ {
+  "id": "enum_bools",
+  "schema": {
+   "type": "enum",
+   "cls": {
+    "$class": "Flag"
+   },
+   "members": [
+    {
+     "$enum": [
+      "Flag",
+      "ON",
+      true,
+      null,
+      false
+     ]
+    }
+   ]
+  },
+  "config": null,
+  "mode": "validation",
+  "options": {},
+  "expected": {
+   "json_schema": {
+    "enum": [
+     true
+    ],
+    "title": "Flag",
+    "type": "boolean"
+   }
+  },
+  "warnings": []
+ },
+ {
+  "id": "primitive_type_array_nested",
+  "schema": {
+   "type": "union",
+   "choices": [
+    {
+     "type": "nullable",
+     "schema": {
+      "type": "int"
+     }
+    },
+    {
+     "type": "str"
+    }
+   ]
+  },
+  "config": null,
+  "mode": "validation",
+  "options": {
+   "union_format": "primitive_type_array"
+  },
+  "expected": {
+   "json_schema": {
+    "type": [
+     "integer",
+     "null",
+     "string"
+    ]
+   }
+  },
+  "warnings": []
+ },
+ {
+  "id": "alias_path_then_name",
+  "schema": {
+   "type": "model",
+   "cls": {
+    "$class": "Paths"
+   },
+   "schema": {
+    "type": "model-fields",
+    "fields": {
+     "a": {
+      "type": "model-field",
+      "schema": {
+       "type": "int"
+      },
+      "validation_alias": [
+       [
+        "n",
+        0
+       ],
+       [
+        "nk"
+       ]
+      ]
+     },
+     "b": {
+      "type": "model-field",
+      "schema": {
+       "type": "int"
+      },
+      "validation_alias": [
+       [
+        "n",
+        0
+       ]
+      ]
+     }
+    }
+   }
+  },
+  "config": null,
+  "mode": "validation",
+  "options": {},
+  "expected": {
+   "json_schema": {
+    "properties": {
+     "nk": {
+      "title": "Nk",
+      "type": "integer"
+     },
+     "b": {
+      "title": "B",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "nk",
+     "b"
+    ],
+    "title": "Paths",
+    "type": "object"
+   }
+  },
+  "warnings": []
+ },
+ {
+  "id": "model_serializer_schema",
+  "schema": {
+   "type": "int",
+   "serialization": {
+    "type": "model",
+    "cls": {
+     "$class": "Ser"
+    },
+    "schema": {
+     "type": "model-fields",
+     "fields": {
+      "z": {
+       "type": "model-field",
+       "schema": {
+        "type": "str"
+       }
+      }
+     }
+    }
+   }
+  },
+  "config": null,
+  "mode": "serialization",
+  "options": {},
+  "expected": {
+   "json_schema": {
+    "properties": {
+     "z": {
+      "title": "Z",
+      "type": "string"
+     }
+    },
+    "required": [
+     "z"
+    ],
+    "type": "object"
+   }
+  },
+  "warnings": []
  }
 ]
