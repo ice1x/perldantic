@@ -1,6 +1,7 @@
 use v5.36;
 use Test2::V0;
 
+use JSON::PP ();
 use Scalar::Util qw(weaken);
 use Perldantic::Arguments;
 use Perldantic::FFI;
@@ -212,6 +213,35 @@ subtest 'computed fields' => sub {
     my $e = dies { $broken->to_json({}) };
     isa_ok $e, 'Perldantic::SerializationError';
     is $e->message, "Error serializing to JSON: $object", 'as text while writing JSON, as in pydantic';
+};
+
+subtest 'fields left out by serialization_exclude_if' => sub {
+    # a bug tracker leaves an empty assignee and a closed ticket's due date out of its output
+    my $ticket = serializer({
+        type   => 'typed-dict',
+        fields => {
+            title    => {type => 'typed-dict-field', schema => {type => 'str'}},
+            assignee => {type => 'typed-dict-field', schema => {type => 'str'},
+                serialization_exclude_if => sub ($who) { $who eq '' }},
+            due => {type => 'typed-dict-field', schema => {type => 'int'},
+                serialization_exclude_if => sub ($due) { $due < 0 }},
+        },
+    });
+    is $ticket->to_perl({title => 'Crash', assignee => 'ada', due => 3}),
+        {title => 'Crash', assignee => 'ada', due => 3};
+    is $ticket->to_perl({title => 'Crash', assignee => '', due => -1}), {title => 'Crash'};
+    is JSON::PP::decode_json($ticket->to_json({title => 'Crash', assignee => '', due => 3})),
+        {title => 'Crash', due => 3}, 'to JSON as well';
+
+    my $object = Test::Kaput->new;
+    my $broken = serializer({type => 'typed-dict', fields => {x => {type => 'typed-dict-field',
+        schema => {type => 'int'}, serialization_exclude_if => sub ($x) { die $object }}}});
+    ref_is dies { $broken->to_perl({x => 1}) }, $object, 'what the function raises reaches the caller';
+    my $counted = serializer({type => 'typed-dict', fields => {x => {type => 'typed-dict-field',
+        schema => {type => 'int'}, serialization_exclude_if => sub ($x) { 1 }}}});
+    my $e = dies { $counted->to_perl({x => 1}) };
+    isa_ok $e, 'Perldantic::UsageError';
+    is $e->message, q{'int' object is not an instance of 'bool'}, 'a boolean, as in pydantic';
 };
 
 subtest 'handlers only work while their function runs' => sub {

@@ -72,14 +72,6 @@ impl BuildSerializer for ModelFieldsBuilder {
                     serialize_by_alias,
                 ));
             } else {
-                if field_info
-                    .get_str("serialization_exclude_if")
-                    .is_some_and(|v| !matches!(v, Value::None))
-                {
-                    return schema_err!(
-                        "`serialization_exclude_if` is not supported yet: host callbacks are not implemented"
-                    );
-                }
                 let alias: Option<String> = field_info.get_as("serialization_alias")?;
                 let schema: Dict = field_info.get_as_req("schema")?;
                 let serializer =
@@ -93,13 +85,16 @@ impl BuildSerializer for ModelFieldsBuilder {
                 // outside the validator (host objects), so it does not count as required.
                 let required =
                     !matches!(schema.get_str("type"), Some(Value::Str(t)) if t == "default");
-                fields.push(SerField::new(
-                    key.clone(),
-                    alias,
-                    Some(serializer),
-                    required,
-                    serialize_by_alias,
-                ));
+                fields.push(
+                    SerField::new(
+                        key.clone(),
+                        alias,
+                        Some(serializer),
+                        required,
+                        serialize_by_alias,
+                    )
+                    .with_exclude_if(field_info)?,
+                );
             }
         }
 
