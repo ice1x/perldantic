@@ -216,13 +216,20 @@ fn model_schema_errors() {
         build_error(&schema(r#", "revalidate_instances": "bogus""#)),
         "Error building \"model\" validator:\n  SchemaError: Invalid revalidate_instances value: bogus"
     );
-    // Hooks into the host class need host callbacks.
-    assert_eq!(
-        build_error(&schema(r#", "post_init": "check""#)),
-        "Error building \"model\" validator:\n  SchemaError: `post_init` is not supported yet: host callbacks are not implemented"
-    );
-    assert_eq!(
-        build_error(&schema(r#", "custom_init": true"#)),
-        "Error building \"model\" validator:\n  SchemaError: `custom_init` is not supported yet: host callbacks are not implemented"
-    );
+    // Hooks into the model object: the host builds objects after validation
+    // (docs/DIVERGENCES.md #23).
+    for hook in [r#""post_init": "check""#, r#""custom_init": true"#] {
+        let name = if hook.contains("post_init") {
+            "post_init"
+        } else {
+            "custom_init"
+        };
+        assert_eq!(
+            build_error(&schema(&format!(", {hook}"))),
+            format!(
+                "Error building \"model\" validator:\n  SchemaError: `{name}` is not supported: \
+                 the host builds model objects after validation (docs/DIVERGENCES.md #23)"
+            )
+        );
+    }
 }
