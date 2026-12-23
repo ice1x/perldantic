@@ -38,6 +38,43 @@ jobs:
       - run: python -m pytest -q
         working-directory: tools
 
+  # Rust coverage under the Rust and the Perl tests together, Perl coverage with Devel::Cover
+  # (docs/COVERAGE.md)
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools
+      - uses: taiki-e/install-action@cargo-llvm-cov
+      - uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: '5.40'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          cpanm --notest --installdeps --with-configure .
+          cpanm --notest Moo Moose Type::Tiny Devel::Cover
+      - name: Measure
+        working-directory: tools
+        run: |
+          python -m measure.coverage --out ../coverage
+          cat ../coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: |
+            coverage/summary.md
+            coverage/rust.txt
+            coverage/rust.lcov
+            coverage/perl.txt
+            coverage/perl-html/
+
   perl:
     name: Perl ${{ matrix.perl }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
