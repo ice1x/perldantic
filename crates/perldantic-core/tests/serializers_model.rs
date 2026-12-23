@@ -306,3 +306,107 @@ fn schema_errors() {
         "{err}"
     );
 }
+
+/// A host function standing for a serializer function on the `model-fields` schema; it
+/// records what it is called with.
+struct Recorder(std::sync::Arc<std::sync::Mutex<Vec<Value>>>);
+
+impl std::fmt::Debug for Recorder {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Recorder")
+    }
+}
+
+impl perldantic_core::HostFunction for Recorder {
+    fn name(&self) -> &'static str {
+        "f"
+    }
+
+    fn call(
+        &self,
+        call: perldantic_core::HostCall<'_>,
+    ) -> Result<Value, perldantic_core::HostError> {
+        let perldantic_core::HostCall::Serialize { value, .. } = call else {
+            panic!("a serializer function");
+        };
+        self.0.lock().unwrap().push(value);
+        Ok(Value::from("custom"))
+    }
+}
+
+/// Upstream hands the function the instance `__dict__` (fields plus pydantic's private
+/// attributes) and, when extra values are allowed, the extra dict with it; the port has no
+/// private attributes, so the fields alone.
+#[test]
+fn serializer_functions_on_the_fields_get_the_fields_and_extra_values() {
+    for (allow, expected) in [
+        (true, r#"[[{"a": 1}, {"x": 2}], [{"a": 1}, {"x": 2}]]"#),
+        (false, r#"[{"a": 1}, {"a": 1}]"#),
+    ] {
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let mut function = Dict::new();
+        function.insert("type".into(), "function-plain".into());
+        function.insert(
+            "function".into(),
+            Value::Function(perldantic_core::Function::new(Recorder(
+                std::sync::Arc::clone(&seen),
+            ))),
+        );
+        let extra = if allow { r#""allow""# } else { r#""ignore""# };
+        let Value::Dict(mut fields) = j(&format!(
+            r#"{{"type": "model-fields", "fields": {{"a": {{"type": "model-field", "schema": {{"type": "int"}}}}}},
+                "extra_behavior": {extra}}}"#
+        )) else {
+            unreachable!()
+        };
+        fields.insert("serialization".into(), Value::Dict(function));
+        let mut schema = dict(&format!(
+            r#"{{"type": "model", "cls": "M", "config": {{"extra_fields_behavior": {extra}}}}}"#
+        ));
+        schema.insert("schema".into(), Value::Dict(fields));
+        let s = SchemaSerializer::new(&Value::Dict(schema), None).unwrap();
+        let value = model("M", r#"{"a": 1}"#, &["a"], Some(r#"{"x": 2}"#));
+        assert_eq!(out(&s, &value, &opts()), Value::from("custom"));
+        assert_eq!(
+            s.to_json(&value, &opts(), &JsonOptions::default())
+                .unwrap()
+                .output,
+            r#""custom""#
+        );
+        // lists for tuples, as JSON has no tuples
+        let seen: Vec<Value> = seen
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|v| match v {
+                Value::Tuple(items) => Value::List(items.clone()),
+                other => other.clone(),
+            })
+            .collect();
+        assert_eq!(Value::List(seen), j(expected), "extra allowed: {allow}");
+    }
+}
+
+#[test]
+fn models_as_dict_keys_are_unhashable() {
+    // as pydantic models that are not frozen; Perl objects are no hash keys either
+    let s = SchemaSerializer::new(
+        &j(&format!(
+            r#"{{"type": "dict", "keys_schema": {}, "values_schema": {{"type": "int"}}}}"#,
+            model_schema("{}")
+        )),
+        None,
+    )
+    .unwrap();
+    let mut keyed = Dict::new();
+    keyed.insert(m(), Value::Int(1));
+    let Err(SerializeError::Serialization(message)) =
+        s.to_json(&Value::Dict(keyed), &opts(), &JsonOptions::default())
+    else {
+        panic!("expected an error");
+    };
+    assert_eq!(
+        message,
+        "Error serializing to JSON: TypeError: unhashable type: 'M'"
+    );
+}
