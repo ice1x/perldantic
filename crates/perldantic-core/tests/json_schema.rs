@@ -432,3 +432,121 @@ fn schemas_missing_what_they_need_are_errors() {
         )
     );
 }
+
+/// A tagged union of two typed dicts told apart by `k`, with `discriminator` as given.
+fn tagged(discriminator: &str) -> String {
+    let choice = |tag: &str| {
+        format!(
+            r#"{{"type": "typed-dict", "fields": {{"k": {{"type": "typed-dict-field", "schema": {{"type": "literal", "expected": ["{tag}"]}}}}}}}}"#
+        )
+    };
+    format!(
+        r#"{{"type": "tagged-union", "choices": {{"a": {}, "b": {}}}, "discriminator": {discriminator}}}"#,
+        choice("a"),
+        choice("b")
+    )
+}
+
+/// The forms a discriminator takes, and what pydantic makes of them.
+#[test]
+fn discriminators_in_every_form() {
+    let choice = |tag: &str| {
+        format!(
+            r#"{{"properties": {{"k": {{"const": "{tag}", "title": "K", "type": "string"}}}}, "required": ["k"], "type": "object"}}"#
+        )
+    };
+    let (a, b) = (choice("a"), choice("b"));
+    let with_openapi = Value::from_json(&format!(
+        r#"{{"discriminator": {{"mapping": {{"a": {a}, "b": {b}}}, "propertyName": "k"}}, "oneOf": [{a}, {b}]}}"#
+    ))
+    .unwrap();
+    // a path of one key, a list of such paths (one per alias): the first names the property
+    for discriminator in [r#""k""#, r#"["k"]"#, r#"[["k"]]"#, r#"[["k"], ["kk"]]"#] {
+        assert_eq!(
+            generate(&tagged(discriminator)).unwrap(),
+            with_openapi,
+            "{discriminator}"
+        );
+    }
+    // pydantic leaves the OpenAPI discriminator out for a callable; the port for anything else
+    assert_eq!(
+        generate(&tagged("1")).unwrap(),
+        Value::from_json(&format!(r#"{{"oneOf": [{a}, {b}]}}"#)).unwrap()
+    );
+}
+
+#[test]
+fn defaults_that_are_no_json() {
+    let mut schema = Dict::new();
+    schema.insert("type".into(), "default".into());
+    schema.insert(
+        "schema".into(),
+        Value::from_json(r#"{"type": "bytes"}"#).unwrap(),
+    );
+    schema.insert("default".into(), Value::Bytes(vec![0xff]));
+    let generated =
+        generate_json_schema(&Value::Dict(schema), None, &JsonSchemaOptions::default()).unwrap();
+    assert_eq!(
+        generated.schema,
+        Value::from_json(r#"{"format": "binary", "type": "string"}"#).unwrap()
+    );
+    assert_eq!(
+        generated.warnings,
+        [
+            "Default value b'\\xff' is not JSON serializable; excluding default from JSON schema [non-serializable-default]"
+        ]
+    );
+}
+
+/// References to nothing are KeyErrors, from the core schema or from a JSON Schema update.
+#[test]
+fn references_to_nothing() {
+    let key_error = |key: &str| ("KeyError".to_owned(), format!("'{key}'"));
+    for schema in [
+        r#"{"type": "definition-ref", "schema_ref": "missing"}"#,
+        r#"{"type": "list", "items_schema": {"type": "definition-ref", "schema_ref": "missing"}}"#,
+    ] {
+        assert_eq!(
+            generate(schema).unwrap_err(),
+            key_error("missing-Input__1"),
+            "{schema}"
+        );
+    }
+    for schema in [
+        r##"{"type": "int", "metadata": {"pydantic_js_updates": {"$ref": "#/$defs/Nope", "title": "x"}}}"##,
+        r##"{"type": "int", "metadata": {"pydantic_js_updates": {"items": {"$ref": "#/$defs/Nope"}}}}"##,
+    ] {
+        assert_eq!(
+            generate(schema).unwrap_err(),
+            key_error("#/$defs/Nope"),
+            "{schema}"
+        );
+    }
+}
+
+/// Keys next to a `$ref` stay, also when they repeat the definition (`type` here), as pydantic
+/// leaves them.
+#[test]
+fn keys_next_to_a_reference() {
+    let schema = |update: &str| {
+        format!(
+            r#"{{"type": "definitions", "schema": {{"type": "list", "items_schema": {{"type": "definition-ref", "schema_ref": "M:1", "metadata": {{"pydantic_js_updates": {update}}}}}}},
+                "definitions": [{{"type": "typed-dict", "ref": "M:1", "fields": {{"a": {{"type": "typed-dict-field", "schema": {{"type": "int"}}}}}}}}]}}"#
+        )
+    };
+    let expected = |next: &str| {
+        Value::from_json(&format!(
+            r##"{{"$defs": {{"M": {{"properties": {{"a": {{"title": "A", "type": "integer"}}}}, "required": ["a"], "type": "object"}}}},
+                "items": {{"$ref": "#/$defs/M", {next}}}, "type": "array"}}"##
+        ))
+        .unwrap()
+    };
+    assert_eq!(
+        generate(&schema(r#"{"title": "T"}"#)).unwrap(),
+        expected(r#""title": "T""#)
+    );
+    assert_eq!(
+        generate(&schema(r#"{"type": "object"}"#)).unwrap(),
+        expected(r#""type": "object""#)
+    );
+}
