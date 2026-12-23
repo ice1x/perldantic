@@ -37,6 +37,11 @@ subtest 'Perldantic::Url' => sub {
     isa_ok $e, 'Perldantic::UsageError';
     is $e->message, 'Perldantic::Url->build: scheme and host are required';
 
+    ok $u ne 'https://example.com/', 'URLs compare with text';
+    ok !($u ne "$u"), 'and are equal to their own text';
+    ok $u ne [], 'what is no URL is not equal';
+    ok !!$u, 'and are true';
+
     my $uri = $u->to_uri;
     isa_ok $uri, 'URI';
     is $uri->host, 'xn--mnchen-3ya.de';
@@ -57,6 +62,11 @@ subtest 'Perldantic::MultiHostUrl' => sub {
     ok $m eq 'postgres://u:p@h1:5432,h2,h3:1/db?x=1';
     is "@{[ Perldantic::MultiHostUrl->build(scheme => 'redis', hosts => [{host => 'a', port => 1}, {host => 'b'}], path => '0') ]}",
         'redis://a:1,b/0';
+    for my $single (qw(username password host unicode_host port)) {
+        my $e = dies { $m->$single };
+        isa_ok $e, ['Perldantic::UsageError'];
+        is $e->message, "Perldantic::MultiHostUrl->$single: a multi-host URL has hosts, see hosts()";
+    }
     my $e = dies { Perldantic::MultiHostUrl->new('redis://a,,b') };
     is $e->errors->[0]{msg}, 'Input should be a valid URL, empty host';
 };

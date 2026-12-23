@@ -117,6 +117,7 @@ crates/perldantic-core/src/validators/validation_state.rs
 crates/perldantic-core/src/validators/with_default.rs
 crates/perldantic-core/src/value.rs
 docs/BENCHMARKS.md
+docs/COVERAGE.md
 docs/DIVERGENCES.md
 docs/MIGRATING_FROM_PYDANTIC.md
 docs/PLAN.md
@@ -207,11 +208,15 @@ t/43-moo-moose.t
 t/44-examples.t
 t/conformance.t
 t/lib/Perldantic/Test/CaseJSON.pm
+tests/conformance/perldantic/cases/test_serializer_filter_errors.json
 tests/conformance/perldantic/cases/test_serializer_filters.json
 tests/conformance/perldantic/cases/test_serializer_json_format.json
 tests/conformance/perldantic/cases/test_serializer_keys.json
+tests/conformance/perldantic/cases/test_serializer_models.json
 tests/conformance/perldantic/cases/test_serializer_values.json
+tests/conformance/perldantic/cases/test_validator_containers.json
 tests/conformance/perldantic/cases/test_validator_fields.json
+tests/conformance/perldantic/cases/test_validator_inputs.json
 tests/conformance/upstream/tests/serializers/test_any.json
 tests/conformance/upstream/tests/serializers/test_bytes.json
 tests/conformance/upstream/tests/serializers/test_complex.json

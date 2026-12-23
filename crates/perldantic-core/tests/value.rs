@@ -339,3 +339,216 @@ fn dicts_convert_iterate_and_compare_like_python() {
     assert_eq!(pairs[0], (Value::from("a"), Value::Int(2)));
     assert_eq!(Value::from(dict.clone()), Value::Dict(dict));
 }
+
+mod more {
+    use super::{dict, s};
+    use perldantic_core::{
+        ArgsKwargs, Dict, EnumMember, EnumMixin, Function, HostCall, HostError, HostFunction,
+        HostObject, Model, MultiHostUrl, Url, Value, speedate, temporal, uuid,
+    };
+
+    #[derive(Debug)]
+    struct Named(&'static str);
+
+    impl HostFunction for Named {
+        fn name(&self) -> &str {
+            self.0
+        }
+
+        fn call(&self, _call: HostCall<'_>) -> Result<Value, HostError> {
+            Ok(Value::None)
+        }
+    }
+
+    fn date(text: &str) -> Value {
+        Value::Date(speedate::Date::parse_str(text).unwrap())
+    }
+
+    fn time(text: &str) -> Value {
+        Value::Time(speedate::Time::parse_str(text).unwrap())
+    }
+
+    fn datetime(text: &str) -> Value {
+        Value::DateTime(speedate::DateTime::parse_str(text).unwrap())
+    }
+
+    fn duration(days: i64, seconds: i64, micros: i64) -> Value {
+        Value::TimeDelta(temporal::duration_from_parts(days, seconds, micros).unwrap())
+    }
+
+    fn url(text: &str) -> Value {
+        Value::Url(Box::new(Url::parse(text, true).unwrap()))
+    }
+
+    fn multi(text: &str) -> Value {
+        Value::MultiHostUrl(Box::new(MultiHostUrl::parse(text, true).unwrap()))
+    }
+
+    fn uuid(text: &str) -> Value {
+        Value::Uuid(uuid::Uuid::parse_str(text).unwrap())
+    }
+
+    fn host(id: u64) -> Value {
+        Value::Host(Box::new(HostObject {
+            id,
+            class: "My::Thing".into(),
+            isa: vec!["My::Thing".into(), "My::Base".into()],
+            repr: "My::Thing=HASH(0x1)".into(),
+        }))
+    }
+
+    fn member(value: Value, mixin: Option<EnumMixin>) -> Value {
+        Value::Enum(Box::new(EnumMember {
+            class: "Colour".into(),
+            name: "RED".into(),
+            value,
+            mixin,
+            str_is_value: false,
+        }))
+    }
+
+    #[test]
+    fn python_equality_of_values_python_knows() {
+        assert!(date("2022-06-08").py_eq(&date("2022-06-08")));
+        assert!(!date("2022-06-08").py_eq(&date("2022-06-09")));
+        assert!(
+            time("12:00:00+01:00").py_eq(&time("11:00:00Z")),
+            "aware times in UTC"
+        );
+        assert!(datetime("2022-06-08T12:00:00+01:00").py_eq(&datetime("2022-06-08T11:00:00Z")));
+        assert!(duration(1, 0, 0).py_eq(&duration(0, 86_400, 0)));
+        assert_eq!(duration(1, 0, 0), duration(0, 86_400, 0));
+        let id = "12345678-1234-5678-1234-567812345678";
+        assert!(uuid(id).py_eq(&uuid(id)));
+        assert!(url("https://a.b/").py_eq(&url("https://a.b/")));
+        assert!(multi("redis://a,b/0").py_eq(&multi("redis://a,b/0")));
+        assert!(!url("https://a.b/").py_eq(&multi("https://a.b/")));
+
+        let f = Value::Function(Function::new(Named("f")));
+        assert_eq!(f, f.clone(), "a function equals itself");
+        assert_ne!(f, Value::Function(Function::new(Named("f"))));
+        assert_eq!(host(1), host(1), "host objects by their handle");
+        assert_ne!(host(1), host(2));
+
+        let model = |extra: Option<Dict>| {
+            Value::Model(std::sync::Arc::new(Model {
+                class: "M".into(),
+                fields: Dict::new(),
+                fields_set: vec![],
+                extra,
+            }))
+        };
+        assert!(model(Some(Dict::new())).py_eq(&model(Some(Dict::new()))));
+        assert!(
+            !model(Some(Dict::new())).py_eq(&model(None)),
+            "extra or not"
+        );
+
+        let call = |kwargs: Option<Dict>| {
+            let mut a = ArgsKwargs::new(vec![Value::Int(1)], Dict::new());
+            a.kwargs = kwargs;
+            Value::ArgsKwargs(Box::new(a))
+        };
+        assert!(call(None).py_eq(&call(None)));
+        assert!(!call(None).py_eq(&call(Some(Dict::new()))));
+    }
+
+    #[test]
+    fn values_written_as_perl_data() {
+        assert_eq!(Value::Float(f64::INFINITY).perl_repr(), "Inf");
+        assert_eq!(Value::Float(f64::NEG_INFINITY).perl_repr(), "-Inf");
+        assert_eq!(
+            Value::Function(Function::new(Named("check"))).perl_repr(),
+            r"\&check"
+        );
+        assert_eq!(host(1).perl_repr(), "My::Thing=HASH(0x1)");
+        assert_eq!(s("a\r\tb\"$@\\").perl_repr(), r#""a\r\tb\"\$\@\\""#);
+        assert_eq!(s("it's").perl_repr(), r"'it\'s'");
+        assert_eq!(
+            dict(vec![
+                (s("-flag"), Value::Int(1)),
+                (s("two words"), Value::Int(2))
+            ])
+            .perl_repr(),
+            "{-flag => 1, 'two words' => 2}"
+        );
+        assert_eq!(date("2022-06-08").perl_repr(), "'2022-06-08'");
+        assert_eq!(member(Value::Int(1), Some(EnumMixin::Int)).perl_repr(), "1");
+    }
+
+    #[test]
+    fn perl_names_of_kinds() {
+        let names = [
+            (Value::Bytes(vec![1]), "Bytes"),
+            (Value::Function(Function::new(Named("f"))), "CodeRef"),
+            (date("2022-06-08"), "Perldantic::Date"),
+            (time("12:00:00"), "Perldantic::Time"),
+            (datetime("2022-06-08T12:00:00"), "Perldantic::DateTime"),
+            (duration(1, 0, 0), "Perldantic::Duration"),
+            (
+                uuid("12345678-1234-5678-1234-567812345678"),
+                "Perldantic::Uuid",
+            ),
+            (url("https://a.b/"), "Perldantic::Url"),
+            (multi("redis://a,b/0"), "Perldantic::MultiHostUrl"),
+            (host(1), "My::Thing"),
+            (member(s("x"), Some(EnumMixin::Str)), "Str"),
+        ];
+        for (value, name) in names {
+            assert_eq!(value.perl_type_name(), name, "{}", value.repr());
+        }
+    }
+
+    #[test]
+    fn enum_members_are_instances_of_their_class_enum_and_mixin() {
+        let red = member(Value::Int(1), Some(EnumMixin::Int));
+        assert!(red.is_instance("Colour"));
+        assert!(red.is_instance("Enum"));
+        assert!(red.is_instance("int"), "an IntEnum member is an int");
+        assert!(!red.is_instance("str"));
+        assert!(!member(Value::Int(1), None).is_instance("int"));
+        assert!(host(1).is_instance("My::Base"));
+    }
+
+    #[test]
+    fn python_reprs_escape_what_is_not_printable() {
+        assert_eq!(s("\u{f0000}").repr(), r"'\U000f0000'");
+        assert_eq!(s("\u{e000}").repr(), format!("'{}ue000'", '\\'));
+        assert_eq!(
+            Value::Bytes(b"\\\n\r\t'\"\x01".to_vec()).repr(),
+            r#"b'\\\n\r\t\'"\x01'"#
+        );
+    }
+
+    #[test]
+    fn json_of_values_without_a_json_type() {
+        let json = |v: &Value| serde_json::to_string(v).unwrap();
+        assert_eq!(json(&date("2022-06-08")), r#""2022-06-08""#);
+        assert_eq!(json(&time("12:13:14")), r#""12:13:14""#);
+        assert_eq!(
+            json(&datetime("2022-06-08T12:13:14Z")),
+            r#""2022-06-08T12:13:14Z""#
+        );
+        assert_eq!(json(&duration(0, 90, 0)), r#""PT1M30S""#);
+        assert_eq!(json(&member(Value::Int(1), Some(EnumMixin::Int))), "1");
+        assert_eq!(
+            json(&Value::Function(Function::new(Named("f")))),
+            r#""<function f>""#
+        );
+        assert_eq!(json(&host(1)), r#""My::Thing=HASH(0x1)""#);
+        assert_eq!(
+            json(&Value::ArgsKwargs(Box::new(ArgsKwargs::new(
+                vec![Value::Int(1)],
+                Dict::new()
+            )))),
+            r#""ArgsKwargs((1,))""#
+        );
+        assert_eq!(json(&Value::BigInt(num_bigint::BigInt::from(5))), "5");
+        let keys = dict(vec![
+            (Value::Bool(true), Value::Int(1)),
+            (Value::Float(f64::NAN), Value::Int(2)),
+            (Value::Bytes(b"k".to_vec()), Value::Int(3)),
+        ]);
+        assert_eq!(json(&keys), r#"{"true":1,"None":2,"k":3}"#);
+    }
+}
