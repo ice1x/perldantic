@@ -156,12 +156,32 @@ subtest 'serializer functions' => sub {
     is $info->mode, 'json';
     is $info->context, {a => 1};
     ok !$info->exclude_undef;
+    ok $info->mode_is_json;
+
+    # every option of the call, in Perl's words
+    is $described->to_perl(4, {by_alias => 1, exclude_unset => 1, exclude_defaults => 1, exclude_none => 1}), '4';
+    is $info->mode, 'perl', "the core's python mode is Perl's";
+    ok !$info->mode_is_json;
+    ok $info->by_alias && $info->exclude_unset && $info->exclude_defaults && $info->exclude_undef;
+    ok !$info->serialize_as_any;
+    ok !$info->round_trip && !$info->exclude_computed_fields, 'options Perldantic does not take';
+    is [$info->include, $info->exclude, $info->field_name], [undef, undef, undef], 'not a field, nothing filtered';
 
     my $wrap = serializer({
         type          => 'int',
         serialization => {type => 'function-wrap', function => sub ($v, $handler) { $handler->($v) + 1 }},
     });
     is $wrap->to_perl(1), 2;
+
+    # serialization errors a function raises keep their kind
+    for my $type (undef, 'PydanticSerializationUnexpectedValue') {
+        my $refuses = serializer({type => 'int', serialization => {type => 'function-plain', function => sub ($v) {
+            Perldantic::SerializationError->throw(message => 'not this one', defined $type ? (type => $type) : ());
+        }}});
+        my $e = dies { $refuses->to_perl(1, {warnings => 'error'}) };
+        isa_ok $e, ['Perldantic::SerializationError'];
+        like $e->message, qr/not this one/;
+    }
 
     my $boom = serializer({type => 'int', serialization => {type => 'function-plain', function => sub ($v) { die "nope\n" }}});
     my $e = dies { $boom->to_perl(1) };

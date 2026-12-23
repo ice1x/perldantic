@@ -95,8 +95,6 @@ sub _compare ($self, $other) {
     return $$self cmp $$uuid;
 }
 
-sub _wire_payload ($self) { $self->as_string }
-
 1;
 
 __END__
