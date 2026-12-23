@@ -98,7 +98,7 @@ pub(crate) fn infer_to_python_known(
                 Value::Str(value.py_str())
             }
             (ObType::Enum, Value::Enum(member)) => infer_to_python(&member.value, state)?,
-            (ObType::Unknown, _) => serialize_unknown(value, state)?,
+            (ObType::Unknown, _) => return Err(SerializeError::Serialization(unknown_type(value))),
             _ => value.clone(),
         },
         _ => match (ob_type, value) {
@@ -157,17 +157,9 @@ pub(crate) fn infer_serialize_known<S: Serializer>(
     serializer: S,
     state: &mut SerializationState,
 ) -> Result<S::Ok, S::Error> {
-    let extra_serialize_unknown = state.extra.serialize_unknown;
-    let mut guard = match state.recursion_guard(value, INFER_DEF_REF_ID) {
-        Ok(v) => v,
-        Err(e) => {
-            return if extra_serialize_unknown {
-                serializer.serialize_str("...")
-            } else {
-                Err(py_err_se_err(&e))
-            };
-        }
-    };
+    let mut guard = state
+        .recursion_guard(value, INFER_DEF_REF_ID)
+        .map_err(|e| py_err_se_err(&e))?;
     let state = guard.state();
 
     match (ob_type, value) {
@@ -213,29 +205,22 @@ pub(crate) fn infer_serialize_known<S: Serializer>(
             }
         }
         (ObType::Enum, Value::Enum(member)) => infer_serialize(&member.value, serializer, state),
-        (ObType::Unknown, _) => match serialize_unknown(value, state) {
-            Ok(text) => text.serialize(serializer),
-            Err(SerializeError::Serialization(message)) => Err(serde::ser::Error::custom(format!(
-                "{SERIALIZATION_ERR_MARKER}{message}"
-            ))),
-            Err(e) => Err(py_err_se_err(&e)),
-        },
+        (ObType::Unknown, _) => Err(serde::ser::Error::custom(format!(
+            "{SERIALIZATION_ERR_MARKER}{}",
+            unknown_type(value)
+        ))),
         // None, bool, int and str serialize as JSON does
         _ => value.serialize(serializer),
     }
 }
 
-/// A value of a type inference does not know: its text when `serialize_unknown` is set,
-/// otherwise an error.
-fn serialize_unknown(value: &Value, state: &SerializationState) -> SerResult<Value> {
-    if state.extra.serialize_unknown {
-        Ok(Value::Str(value.py_str()))
-    } else {
-        Err(SerializeError::Serialization(format!(
-            "Unable to serialize unknown type: <class '{}'>",
-            value.type_name()
-        )))
-    }
+/// The error for a value of a type inference does not know. (Upstream's `serialize_unknown`,
+/// which writes its `str()` instead, belongs to `pydantic_core.to_json`, which the port lacks.)
+fn unknown_type(value: &Value) -> String {
+    format!(
+        "Unable to serialize unknown type: <class '{}'>",
+        value.type_name()
+    )
 }
 
 pub(crate) fn infer_json_key<'a>(
@@ -255,10 +240,7 @@ pub(crate) fn infer_json_key_known<'a>(
         (ObType::Enum, Value::Enum(member)) => Ok(Cow::Owned(
             infer_json_key(&member.value, state)?.into_owned(),
         )),
-        (ObType::Unknown, _) => match serialize_unknown(key, state)? {
-            Value::Str(text) => Ok(Cow::Owned(text)),
-            _ => unreachable!("unknown values serialize as text"),
-        },
+        (ObType::Unknown, _) => Err(SerializeError::Serialization(unknown_type(key))),
         (ObType::Int | ObType::Uuid | ObType::Url | ObType::MultiHostUrl | ObType::Decimal, _) => {
             Ok(Cow::Owned(key.py_str()))
         }
