@@ -23447,5 +23447,1067 @@
     "b": "q"
    }
   }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[('x', 'y', 'z')-False-head]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[('x', 'y', 'z')-False-head]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": false
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    "x",
+    "y",
+    "z"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      0
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "x"
+    },
+    {
+     "type": "int_parsing",
+     "loc": [
+      1
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "y"
+    },
+    {
+     "type": "int_parsing",
+     "loc": [
+      2
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "z"
+    }
+   ],
+   "title": "tuple[int, int, ...]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[('x', 'y', 'z')-False-tail]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[('x', 'y', 'z')-False-tail]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    },
+    {
+     "type": "str"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": false
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    "x",
+    "y",
+    "z"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      0
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "x"
+    },
+    {
+     "type": "int_parsing",
+     "loc": [
+      1
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "y"
+    }
+   ],
+   "title": "tuple[int, int, ..., str]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[('x', 'y', 'z')-True-head]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[('x', 'y', 'z')-True-head]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": true
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    "x",
+    "y",
+    "z"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      0
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "x"
+    }
+   ],
+   "title": "tuple[int, int, ...]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[('x', 'y', 'z')-True-tail]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[('x', 'y', 'z')-True-tail]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    },
+    {
+     "type": "str"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": true
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    "x",
+    "y",
+    "z"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      0
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "x"
+    }
+   ],
+   "title": "tuple[int, int, ..., str]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'w')-False-head]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'w')-False-head]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": false
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    "w"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      1
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "w"
+    }
+   ],
+   "title": "tuple[int, int, ...]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'w')-False-tail]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'w')-False-tail]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    },
+    {
+     "type": "str"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": false
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    "w"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "output": {
+    "$tuple": [
+     1,
+     "w"
+    ]
+   }
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'w')-True-head]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'w')-True-head]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": true
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    "w"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      1
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "w"
+    }
+   ],
+   "title": "tuple[int, int, ...]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'w')-True-tail]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'w')-True-tail]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    },
+    {
+     "type": "str"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": true
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    "w"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "output": {
+    "$tuple": [
+     1,
+     "w"
+    ]
+   }
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'y', 'z')-False-head]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'y', 'z')-False-head]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": false
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    "y",
+    "z"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      1
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "y"
+    },
+    {
+     "type": "int_parsing",
+     "loc": [
+      2
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "z"
+    }
+   ],
+   "title": "tuple[int, int, ...]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'y', 'z')-False-tail]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'y', 'z')-False-tail]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    },
+    {
+     "type": "str"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": false
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    "y",
+    "z"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      1
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "y"
+    }
+   ],
+   "title": "tuple[int, int, ..., str]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'y', 'z')-True-head]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'y', 'z')-True-head]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": true
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    "y",
+    "z"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      1
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "y"
+    }
+   ],
+   "title": "tuple[int, int, ...]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'y', 'z')-True-tail]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'y', 'z')-True-tail]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    },
+    {
+     "type": "str"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": true
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    "y",
+    "z"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      1
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "y"
+    }
+   ],
+   "title": "tuple[int, int, ..., str]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'y', 'z', 'w')-False-head]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'y', 'z', 'w')-False-head]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": false
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    "y",
+    "z",
+    "w"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      1
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "y"
+    },
+    {
+     "type": "int_parsing",
+     "loc": [
+      2
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "z"
+    },
+    {
+     "type": "int_parsing",
+     "loc": [
+      3
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "w"
+    }
+   ],
+   "title": "tuple[int, int, ...]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'y', 'z', 'w')-False-tail]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'y', 'z', 'w')-False-tail]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    },
+    {
+     "type": "str"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": false
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    "y",
+    "z",
+    "w"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      1
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "y"
+    },
+    {
+     "type": "int_parsing",
+     "loc": [
+      2
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "z"
+    }
+   ],
+   "title": "tuple[int, int, ..., str]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'y', 'z', 'w')-True-head]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'y', 'z', 'w')-True-head]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": true
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    "y",
+    "z",
+    "w"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      1
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "y"
+    }
+   ],
+   "title": "tuple[int, int, ...]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'y', 'z', 'w')-True-tail]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 'y', 'z', 'w')-True-tail]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    },
+    {
+     "type": "str"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": true
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    "y",
+    "z",
+    "w"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      1
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "y"
+    }
+   ],
+   "title": "tuple[int, int, ..., str]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 2, 'q', 3, 'w')-False-head]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 2, 'q', 3, 'w')-False-head]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": false
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    2,
+    "q",
+    3,
+    "w"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      2
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "q"
+    },
+    {
+     "type": "int_parsing",
+     "loc": [
+      4
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "w"
+    }
+   ],
+   "title": "tuple[int, int, ...]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 2, 'q', 3, 'w')-False-tail]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 2, 'q', 3, 'w')-False-tail]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    },
+    {
+     "type": "str"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": false
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    2,
+    "q",
+    3,
+    "w"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      2
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "q"
+    }
+   ],
+   "title": "tuple[int, int, ..., str]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 2, 'q', 3, 'w')-True-head]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 2, 'q', 3, 'w')-True-head]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": true
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    2,
+    "q",
+    3,
+    "w"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      2
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "q"
+    }
+   ],
+   "title": "tuple[int, int, ...]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 2, 'q', 3, 'w')-True-tail]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 2, 'q', 3, 'w')-True-tail]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    },
+    {
+     "type": "str"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": true
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    2,
+    "q",
+    3,
+    "w"
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "int_parsing",
+     "loc": [
+      2
+     ],
+     "msg": "Input should be a valid integer, unable to parse string as an integer",
+     "input": "q"
+    }
+   ],
+   "title": "tuple[int, int, ..., str]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 2, 3, 4, 5)-False-head]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 2, 3, 4, 5)-False-head]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": false
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "options": {},
+  "expected": {
+   "output": {
+    "$tuple": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 2, 3, 4, 5)-False-tail]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 2, 3, 4, 5)-False-tail]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    },
+    {
+     "type": "str"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": false
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "string_type",
+     "loc": [
+      3
+     ],
+     "msg": "Input should be a valid string",
+     "input": 5
+    }
+   ],
+   "title": "tuple[int, int, ..., str]"
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 2, 3, 4, 5)-True-head]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 2, 3, 4, 5)-True-head]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": true
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "options": {},
+  "expected": {
+   "output": {
+    "$tuple": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  }
+ },
+ {
+  "id": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 2, 3, 4, 5)-True-tail]#0",
+  "test": "cases/test_validator_containers.py::test_variadic_tuple_errors[(1, 2, 3, 4, 5)-True-tail]",
+  "schema": {
+   "type": "tuple",
+   "items_schema": [
+    {
+     "type": "int"
+    },
+    {
+     "type": "int"
+    },
+    {
+     "type": "str"
+    }
+   ],
+   "variadic_item_index": 1,
+   "fail_fast": true
+  },
+  "config": null,
+  "mode": "python",
+  "input": {
+   "$tuple": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "options": {},
+  "expected": {
+   "errors": [
+    {
+     "type": "string_type",
+     "loc": [
+      3
+     ],
+     "msg": "Input should be a valid string",
+     "input": 5
+    }
+   ],
+   "title": "tuple[int, int, ..., str]"
+  }
  }
 ]
