@@ -207,6 +207,7 @@ t/43-moo-moose.t
 t/44-examples.t
 t/conformance.t
 t/lib/Perldantic/Test/CaseJSON.pm
+tests/conformance/perldantic/cases/test_serializer_filter_errors.json
 tests/conformance/perldantic/cases/test_serializer_filters.json
 tests/conformance/perldantic/cases/test_serializer_json_format.json
 tests/conformance/perldantic/cases/test_serializer_keys.json
