@@ -56,6 +56,15 @@ lost: with `--release`, llvm-cov warned that 268 functions "have mismatched data
 `ValidationError::error_count`, which a Rust test calls, showed as never run. The debug build
 leaves about a dozen such functions (generic ones the binaries instantiate differently).
 
+The Rust line total counts each source line once: a line is covered when any copy of its code
+ran. It is read from `rust.lcov`, where llvm-cov merges the copies of a line. llvm-cov's own
+summary (`rust.txt`, and `cargo llvm-cov report`) counts every copy of a function on its own:
+each instantiation of a generic function, such as a validator for Perl, Python-like and JSON
+input, and the copies the core's own unit-test build makes, which is a separate crate there. A
+line that one copy never reaches counts as missed even though the tests run it through another.
+In December 2026 that summary gave 97.54% (496 of 20,158 lines missed) for the same run in which
+every line but 392 of 19,827 ran (98.02%). The function total in the summary is llvm-cov's.
+
 ## What the report leaves out
 
 - dependencies and the standard library (`/.cargo/`, `/rustc/`);
