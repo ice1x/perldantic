@@ -3,15 +3,16 @@
 //!
 //! Members are `Value::Enum`s and the class is a name (docs/DIVERGENCES.md #13). When no member
 //! matches, upstream calls the enum class, which looks the value up among the members by Python
-//! equality and then runs the class's `_missing_` hook; the lookup is done here, and a schema
-//! that names a `missing` hook needs host callbacks (task 00054).
+//! equality and then runs the class's `_missing_` hook; the lookup is done here, and the
+//! schema's `missing` is that hook, a host function.
 
 use std::sync::Arc;
 
 use crate::build_tools::{SchemaDict, is_strict, schema_err};
-use crate::core_error::CoreResult;
+use crate::core_error::{CoreError, CoreResult};
 use crate::definitions::DefinitionsBuilder;
 use crate::errors::{ErrorType, ValError, ValResult};
+use crate::host::{Function, HostCall};
 use crate::input::{Input, InputType};
 use crate::value::{Dict, EnumMixin, Value};
 
@@ -39,6 +40,8 @@ pub struct EnumValidator {
     strict: bool,
     class_repr: String,
     name: String,
+    /// The class's `_missing_` hook, asked when no member matches.
+    missing: Option<Function>,
 }
 
 impl BuildValidator for EnumValidator {
@@ -61,11 +64,18 @@ impl BuildValidator for EnumValidator {
             };
             values.push(member.value.clone());
         }
-        if !matches!(schema.get_str("missing"), None | Some(Value::None)) {
-            return schema_err!(
-                "`missing` is not supported yet: host callbacks are not implemented"
-            );
-        }
+        // upstream takes any object, and calling one that is no function fails like a value
+        // that is no member; the port refuses it here (docs/DIVERGENCES.md #22)
+        let missing = match schema.get_str("missing") {
+            None | Some(Value::None) => None,
+            Some(Value::Function(function)) => Some(function.clone()),
+            Some(other) => {
+                return Err(CoreError::Type(format!(
+                    "'{}' object is not callable",
+                    other.type_name()
+                )));
+            }
+        };
 
         let repr_args: Vec<String> = values.iter().map(Value::repr).collect();
         let expected_repr = expected_repr(&repr_args);
@@ -93,6 +103,7 @@ impl BuildValidator for EnumValidator {
             strict: is_strict(schema, config)?,
             name: format!("{prefix}[{class_repr}]"),
             class_repr,
+            missing,
         }))))
     }
 }
@@ -132,6 +143,28 @@ impl EnumValidator {
                     Ok(None)
                 }
             }
+        }
+    }
+
+    /// The member the `_missing_` hook gives for the input, if any. What it raises means no
+    /// member, as upstream; what is neither `None` nor a member is a `TypeError`.
+    fn ask_missing(
+        &self,
+        missing: &Function,
+        input: &(impl Input + ?Sized),
+    ) -> ValResult<Option<Value>> {
+        let call = HostCall::Call {
+            args: vec![input.to_value()],
+            kwargs: Dict::new(),
+        };
+        match missing.call(call) {
+            Ok(Value::Enum(member)) if member.class == self.class => Ok(Some(Value::Enum(member))),
+            Ok(Value::None) | Err(_) => Ok(None),
+            Ok(other) => Err(ValError::InternalErr(CoreError::Type(format!(
+                "error in {}._missing_: returned {} instead of None or a valid member",
+                self.class,
+                other.repr()
+            )))),
         }
     }
 
@@ -181,6 +214,11 @@ impl Validator for EnumValidator {
         }
         if let Some(member) = self.member_by_value(input) {
             return Ok(member.clone());
+        }
+        if let Some(missing) = &self.missing
+            && let Some(member) = self.ask_missing(missing, input)?
+        {
+            return Ok(member);
         }
         Err(ValError::new(
             ErrorType::Enum {
