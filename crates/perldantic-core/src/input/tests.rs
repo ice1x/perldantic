@@ -227,6 +227,65 @@ fn value_int() {
     assert_eq!(err_type(Value::Bool(true).exact_int()), "int_type");
 }
 
+fn member(value: Value, mixin: Option<crate::value::EnumMixin>, str_is_value: bool) -> Value {
+    Value::Enum(Box::new(crate::value::EnumMember {
+        class: "E".to_owned(),
+        name: "A".to_owned(),
+        value,
+        mixin,
+        str_is_value,
+    }))
+}
+
+/// Upstream's `maybe_as_enum`: lax int validation hands a plain enum's value back as it is.
+#[test]
+fn value_int_of_plain_enum_members() {
+    let flag = member(Value::Bool(true), None, false);
+    assert_eq!(
+        int_ok(&flag, false),
+        (EitherInt::Py(Value::Bool(true)), Exactness::Lax)
+    );
+    assert_eq!(err_type(flag.validate_int(true)), "int_type");
+    let text = member(s("x"), None, false);
+    assert_eq!(int_ok(&text, false).0, EitherInt::Py(s("x")));
+}
+
+/// Upstream's `validate_decimal`: an `IntEnum` member is an int, a `str` one is parsed, a
+/// `float` one goes through `str()`.
+#[test]
+fn value_decimal_of_enum_members() {
+    use crate::value::EnumMixin;
+    let decimal = |v: &Value| v.validate_decimal(false).unwrap().into_inner().to_string();
+    assert_eq!(
+        decimal(&member(Value::Int(1), Some(EnumMixin::Int), true)),
+        "1"
+    );
+    assert_eq!(
+        decimal(&member(s("1.5"), Some(EnumMixin::Str), false)),
+        "1.5"
+    );
+    assert_eq!(
+        err_type(member(s("s"), Some(EnumMixin::Str), false).validate_decimal(false)),
+        "decimal_parsing"
+    );
+    assert_eq!(
+        err_type(member(Value::Float(0.5), Some(EnumMixin::Float), false).validate_decimal(false)),
+        "decimal_parsing"
+    );
+    assert_eq!(
+        decimal(&member(Value::Float(0.5), Some(EnumMixin::Float), true)),
+        "0.5"
+    );
+    assert_eq!(
+        err_type(member(Value::Int(1), Some(EnumMixin::Int), true).validate_decimal(true)),
+        "is_instance_of"
+    );
+    assert_eq!(
+        err_type(member(Value::Int(1), None, false).validate_decimal(false)),
+        "decimal_type"
+    );
+}
+
 /// String cases from upstream tests/validators/test_int.py (`test_int_py_and_json`).
 #[test]
 fn str_as_int_matches_upstream_table() {
