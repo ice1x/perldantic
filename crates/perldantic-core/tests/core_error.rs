@@ -56,6 +56,11 @@ fn kind_names_the_equivalent_python_exception() {
             CoreErrorKind::Internal,
             "InternalError",
         ),
+        (
+            CoreError::Runtime(String::new()),
+            CoreErrorKind::Runtime,
+            "RuntimeError",
+        ),
     ];
     for (err, kind, name) in cases {
         assert_eq!(err.kind(), kind);
@@ -66,6 +71,8 @@ fn kind_names_the_equivalent_python_exception() {
 #[test]
 fn message_accessor_returns_the_text() {
     assert_eq!(CoreError::Value("v".into()).message(), "v");
+    assert_eq!(CoreError::Runtime("r".into()).message(), "r");
+    assert_eq!(CoreError::Runtime("r".into()).to_string(), "r");
 }
 
 #[test]
