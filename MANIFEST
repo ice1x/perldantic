@@ -216,6 +216,7 @@ tests/conformance/perldantic/cases/test_serializer_models.json
 tests/conformance/perldantic/cases/test_serializer_shapes.json
 tests/conformance/perldantic/cases/test_serializer_values.json
 tests/conformance/perldantic/cases/test_validator_containers.json
+tests/conformance/perldantic/cases/test_validator_fields.json
 tests/conformance/perldantic/cases/test_validator_inputs.json
 tests/conformance/upstream/tests/serializers/test_any.json
 tests/conformance/upstream/tests/serializers/test_bytes.json
