@@ -71,6 +71,20 @@ def cargo_cdylib(messages: str) -> str:
     raise ValueError('the build made no shared library')
 
 
+def lcov_lines(text: str) -> dict[str, float]:
+    """Lines found and hit in an lcov report, each source line counted once: a line is covered
+    when any copy of its code ran (docs/COVERAGE.md explains why this is the measure)."""
+    found = hit = 0
+    for line in text.splitlines():
+        if line.startswith('DA:'):
+            found += 1
+            if int(line[3:].split(',')[1]) > 0:
+                hit += 1
+    if not found:
+        raise ValueError('the lcov report has no lines')
+    return {'found': found, 'hit': hit, 'percent': 100 * hit / found}
+
+
 def llvm_totals(export: dict) -> dict[str, float]:
     """Line and function percentages from `llvm-cov export -summary-only`."""
     if not export.get('data'):
@@ -203,10 +217,12 @@ def measure(work: Path, out: Path) -> tuple[str, dict[str, float], float | None]
         objects += ['-object', exe]
     common = [f'-instr-profile={profdata}', f'-ignore-filename-regex={IGNORE}', *objects]
     (out / 'rust.txt').write_text(_run([*cov, 'report', *common], cwd=work, capture=True))
-    (out / 'rust.lcov').write_text(
-        _run([*cov, 'export', '-format=lcov', *common], cwd=work, capture=True))
+    lcov = _run([*cov, 'export', '-format=lcov', *common], cwd=work, capture=True)
+    (out / 'rust.lcov').write_text(lcov)
     rust = llvm_totals(json.loads(
         _run([*cov, 'export', '-summary-only', *common], cwd=work, capture=True)))
+    # llvm-cov's own line total counts every copy of a function apart; the target is per line
+    rust['lines'] = lcov_lines(lcov)['percent']
 
     perl = None
     perl_total = None
