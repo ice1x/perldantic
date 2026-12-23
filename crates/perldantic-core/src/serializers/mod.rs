@@ -34,8 +34,8 @@ use shared::{BuildSerializer, CombinedSerializer, to_json_bytes};
 
 /// Options of a serialization call (upstream `to_python` / `to_json` keyword arguments).
 ///
-/// Upstream's `round_trip`, `exclude_computed_fields` and `polymorphic_serialization` only matter
-/// for computed fields and model subclasses; they come with those.
+/// Upstream's `exclude_computed_fields` and `polymorphic_serialization` only matter for computed
+/// fields and model subclasses; they come with those.
 #[derive(Debug, Clone, Default)]
 #[allow(clippy::struct_excessive_bools)]
 pub struct SerializeOptions {
@@ -49,6 +49,9 @@ pub struct SerializeOptions {
     pub exclude_none: bool,
     pub warnings: WarningsMode,
     pub serialize_as_any: bool,
+    /// Output that validates back to the same data: `json` schemas write JSON text, computed
+    /// fields are left out.
+    pub round_trip: bool,
     /// Passed to serializer functions as `info.context`.
     pub context: Option<Value>,
     /// Where the data comes from: `Perl` arrays stand for tuples and sets, which Perl lacks
@@ -144,6 +147,7 @@ impl SchemaSerializer {
             exclude_none: options.exclude_none,
             serialize_unknown: false,
             serialize_as_any: options.serialize_as_any,
+            round_trip: options.round_trip,
             input_type: options.input_type,
             context: options.context.clone(),
         };

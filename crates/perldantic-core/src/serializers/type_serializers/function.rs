@@ -138,7 +138,7 @@ fn info(
         exclude_defaults: extra.exclude_defaults,
         exclude_none: extra.exclude_none,
         exclude_computed_fields: false,
-        round_trip: false,
+        round_trip: extra.round_trip,
         serialize_as_any: extra.serialize_as_any,
         field_name,
     })

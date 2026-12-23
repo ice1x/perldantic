@@ -1132,7 +1132,9 @@ The object as Perl data, or as UTF-8 encoded JSON. Options are pydantic's, in Pe
 C<mode> (C<perl>, the default, C<json>, or a name of your own for serializer functions to see),
 C<include>, C<exclude> (hashes of names with true values, nested as in pydantic, or arrays of
 names), C<by_alias>, C<exclude_unset>, C<exclude_defaults>, C<exclude_undef> (pydantic's
-C<exclude_none>), C<warnings>, and for JSON C<indent> and C<ensure_ascii>. Fields absent from the object are left out.
+C<exclude_none>), C<round_trip> (output that validates back to the same object: C<Json[...]>
+fields are written as JSON text, computed fields are left out), C<warnings>, and for JSON
+C<indent> and C<ensure_ascii>. Fields absent from the object are left out.
 
 =head2 model_json_schema(%options)
 
