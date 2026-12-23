@@ -107,7 +107,7 @@ subtest 'bad schemas raise a SchemaError' => sub {
     like $e->message, qr/nope/;
     $e = dies { Perldantic::FFI::Validator->new({type => 'int'}, {strict => 'yes'}) };
     isa_ok $e, 'Perldantic::SchemaError';
-    like $e->message, qr/'strict' should be a bool, got str/, 'bad config values too';
+    like $e->message, qr/'str' object is not an instance of 'bool'/, 'bad config values too, in pyo3 words';
 };
 
 subtest 'validators are freed' => sub {
