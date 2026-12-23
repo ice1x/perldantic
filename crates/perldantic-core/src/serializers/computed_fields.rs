@@ -98,8 +98,13 @@ impl ComputedField {
     ) -> CoreResult<Self> {
         let property_name: String = schema.get_as_req("property_name")?;
         let return_schema: Dict = schema.get_as_req("return_schema")?;
-        let serializer = CombinedSerializer::build(&return_schema, config, definitions)
-            .map_err(|e| CoreError::Schema(format!("Computed field `{property_name}`:\n  {e}")))?;
+        let serializer =
+            CombinedSerializer::build(&return_schema, config, definitions).map_err(|e| {
+                CoreError::Schema(format!(
+                    "Computed field `{property_name}`:\n  {}: {e}",
+                    e.kind().python_name()
+                ))
+            })?;
         let function = match schema.get_str("function") {
             Some(Value::Function(function)) => function.clone(),
             _ => {
