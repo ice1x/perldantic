@@ -1,6 +1,5 @@
 //! `json` serializer. Port of upstream `type_serializers/json.rs`: the parsed data is
-//! serialized with the inner schema (`round_trip`, which writes JSON text back, needs host
-//! callbacks and is not supported yet).
+//! serialized with the inner schema, or with `round_trip` written back as JSON text.
 
 use std::borrow::Cow;
 use std::sync::Arc;
@@ -9,10 +8,12 @@ use serde::Serializer;
 
 use crate::core_error::CoreResult;
 use crate::definitions::DefinitionsBuilder;
-use crate::serializers::errors::SerResult;
+use crate::serializers::errors::{SerResult, SerializeError, py_err_se_err};
 use crate::serializers::extra::SerializationState;
 use crate::serializers::infer::infer_json_key;
-use crate::serializers::shared::{BuildSerializer, CombinedSerializer, TypeSerializer};
+use crate::serializers::shared::{
+    BuildSerializer, CombinedSerializer, TypeSerializer, to_json_bytes,
+};
 use crate::value::{Dict, Value};
 
 use super::any::AnySerializer;
@@ -38,8 +39,19 @@ impl BuildSerializer for JsonSerializer {
     }
 }
 
+impl JsonSerializer {
+    /// The data as compact JSON text, for `round_trip`.
+    fn json_text(&self, value: &Value, state: &mut SerializationState) -> SerResult<String> {
+        let bytes = to_json_bytes(value, &self.serializer, state, None, false)?;
+        String::from_utf8(bytes).map_err(|e| SerializeError::Serialization(e.to_string()))
+    }
+}
+
 impl TypeSerializer for JsonSerializer {
     fn to_python(&self, value: &Value, state: &mut SerializationState) -> SerResult<Value> {
+        if state.extra.round_trip {
+            return self.json_text(value, state).map(Value::Str);
+        }
         self.serializer.to_python(value, state)
     }
 
@@ -48,6 +60,9 @@ impl TypeSerializer for JsonSerializer {
         key: &'a Value,
         state: &mut SerializationState,
     ) -> SerResult<Cow<'a, str>> {
+        if state.extra.round_trip {
+            return self.json_text(key, state).map(Cow::Owned);
+        }
         infer_json_key(key, state)
     }
 
@@ -57,6 +72,12 @@ impl TypeSerializer for JsonSerializer {
         serializer: S,
         state: &mut SerializationState,
     ) -> Result<S::Ok, S::Error> {
+        if state.extra.round_trip {
+            let text = self
+                .json_text(value, state)
+                .map_err(|e| py_err_se_err(&e))?;
+            return serializer.serialize_str(&text);
+        }
         self.serializer.serde_serialize(value, serializer, state)
     }
 

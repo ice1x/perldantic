@@ -1,6 +1,8 @@
 use v5.36;
 use Test2::V0;
 
+use Cpanel::JSON::XS ();
+
 use Perldantic::TypeAdapter;
 use Perldantic::Types qw(Json Chain Str Int ArrayRef HashRef Date);
 
@@ -37,8 +39,10 @@ subtest 'Chain[]' => sub {
 
 package Test::Config {
     use Perldantic;
-    use Perldantic::Types qw(Json HashRef Str);
+    use Perldantic::Types qw(Json HashRef Str Int);
     has settings => (is => 'ro', isa => Json[HashRef[Str]]);
+    has retries  => (is => 'ro', isa => Int, default => 3);
+    computed_field label => (isa => Str) => sub ($self) { "$self->{settings}{mode}/$self->{retries}" };
 }
 
 package main;
@@ -46,7 +50,14 @@ package main;
 subtest 'models' => sub {
     my $c = Test::Config->new(settings => '{"mode": "fast"}');
     is $c->settings, {mode => 'fast'};
-    is $c->model_dump_json, '{"settings":{"mode":"fast"}}';
+    is $c->model_dump, {settings => {mode => 'fast'}, retries => 3, label => 'fast/3'};
+
+    # round_trip: what validates back to the same object
+    my $dumped = $c->model_dump(round_trip => 1);
+    is $dumped, {settings => '{"mode":"fast"}', retries => 3}, 'JSON text, no computed fields';
+    is Test::Config->model_validate($dumped)->settings, {mode => 'fast'}, 'and it validates back';
+    is Cpanel::JSON::XS::decode_json($c->model_dump_json(round_trip => 1)),
+        {settings => '{"mode":"fast"}', retries => 3};
 };
 
 done_testing;
