@@ -74,8 +74,11 @@ impl BuildValidator for ModelValidator {
                 .get_str(hook)
                 .is_some_and(|v| !matches!(v, Value::None | Value::Bool(false)))
             {
+                // they act on the model object, which the host builds from what validation
+                // returns (in Perl, BUILDARGS and BUILD run then)
                 return schema_err!(
-                    "`{hook}` is not supported yet: host callbacks are not implemented"
+                    "`{hook}` is not supported: the host builds model objects after validation \
+                     (docs/DIVERGENCES.md #23)"
                 );
             }
         }
