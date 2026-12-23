@@ -4,7 +4,7 @@
 use std::cmp::Ordering;
 use std::sync::Arc;
 
-use crate::build_tools::{SchemaDict, is_strict, schema_err, schema_or_config_same};
+use crate::build_tools::{SchemaDict, is_strict, schema_or_config_same};
 use crate::core_error::{CoreError, CoreResult};
 use crate::decimal::Decimal;
 use crate::definitions::DefinitionsBuilder;
@@ -19,7 +19,9 @@ fn validate_as_decimal(schema: &Dict, key: &str) -> CoreResult<Option<Decimal>> 
     match schema.get_str(key) {
         Some(value) => match value.validate_decimal(false) {
             Ok(v) => Ok(Some(v.into_inner())),
-            Err(_) => schema_err!("'{key}' must be coercible to a Decimal instance"),
+            Err(_) => Err(CoreError::Value(format!(
+                "'{key}' must be coercible to a Decimal instance"
+            ))),
         },
         None => Ok(None),
     }
