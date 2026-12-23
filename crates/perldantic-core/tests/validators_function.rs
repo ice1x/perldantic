@@ -446,6 +446,38 @@ fn schemas_need_a_host_function() {
 }
 
 #[test]
+fn schemas_missing_their_parts() {
+    let error = |schema: Value| SchemaValidator::new(&schema, None).unwrap_err().to_string();
+    let plain = |function: Option<Dict>| {
+        let mut schema = dict(vec![("type", "function-plain".into())]);
+        if let Some(function) = function {
+            schema.insert("function".into(), Value::Dict(function));
+        }
+        Value::Dict(schema)
+    };
+    let key_error =
+        |key: &str| format!("Error building \"function-plain\" validator:\n  KeyError: '{key}'");
+    assert_eq!(error(plain(None)), key_error("function"));
+    assert_eq!(
+        error(plain(Some(dict(vec![("type", "no-info".into())])))),
+        key_error("function")
+    );
+    let abs = || unary("abs", Ok);
+    assert_eq!(
+        error(plain(Some(dict(vec![("function", abs())])))),
+        key_error("type")
+    );
+    // pydantic-core panics on a `type` it does not know (docs/DIVERGENCES.md #11)
+    assert_eq!(
+        error(plain(Some(dict(vec![
+            ("type", "odd".into()),
+            ("function", abs())
+        ])))),
+        "Error building \"function-plain\" validator:\n  SchemaError: function `type` should be 'with-info' or 'no-info', got 'odd'"
+    );
+}
+
+#[test]
 fn json_schemas_describe_the_wrapped_or_input_schema() {
     use perldantic_core::{
         JsonSchemaError, JsonSchemaMode, JsonSchemaOptions, generate_json_schema,

@@ -553,7 +553,7 @@ fn function_schemas_need_a_function() {
             Some(Value::from("x")),
             "`function` should be a host function, got str",
         ),
-        (None, "`function` is required"),
+        (None, "KeyError: 'function'"),
     ] {
         let mut ser = vec![("type", Value::from("function-plain"))];
         if let Some(f) = function {
@@ -747,4 +747,28 @@ fn field_serializers_need_a_field() {
             "Error serializing to JSON: PydanticSerializationError: {message}"
         ))
     );
+}
+
+/// Errors building a function serializer name it, as pydantic-core's do.
+#[test]
+fn function_serializer_build_errors_name_the_serializer() {
+    let error = |schema: String| {
+        SchemaSerializer::new(&j(&schema), None)
+            .unwrap_err()
+            .to_string()
+    };
+    for kind in ["function-plain", "function-wrap"] {
+        let ser = format!(r#"{{"type": "{kind}"}}"#);
+        let wrapped = format!("Error building `{kind}` serializer:\n  KeyError: 'function'");
+        assert_eq!(
+            error(format!(r#"{{"type": "int", "serialization": {ser}}}"#)),
+            wrapped
+        );
+        assert_eq!(
+            error(format!(
+                r#"{{"type": "list", "items_schema": {{"type": "int", "serialization": {ser}}}}}"#
+            )),
+            format!("Error building `list` serializer:\n  SchemaError: {wrapped}")
+        );
+    }
 }
