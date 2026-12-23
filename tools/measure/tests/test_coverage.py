@@ -7,6 +7,7 @@ import pytest
 from faker import Faker
 
 from measure.coverage import (
+    CARGO_TEST,
     _run,
     cargo_cdylib, cargo_test_binaries, cover_table, llvm_totals, perl_statements, summary_markdown,
 )
@@ -149,3 +150,10 @@ def test_run_reads_output_that_is_not_utf8(tmp_path):
     script.write_text("import sys; sys.stdout.buffer.write(b'caf\\xe9 ok')")
     out = _run([sys.executable, str(script)], cwd=tmp_path, capture=True)
     assert out == 'caf\ufffd ok'
+
+
+def test_the_rust_tests_build_in_debug_mode():
+    # an optimised build gives inlined copies of a function their own coverage hashes, and
+    # llvm-cov drops the counts of all but the first copy it reads
+    assert '--release' not in CARGO_TEST
+    assert CARGO_TEST[:2] == ['cargo', 'test']
