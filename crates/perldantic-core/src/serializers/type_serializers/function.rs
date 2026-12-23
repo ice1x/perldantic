@@ -108,13 +108,17 @@ fn copy_outer_schema(schema: &Dict) -> Dict {
     copy
 }
 
-/// The arguments serializer functions share.
-fn info(state: &SerializationState, is_field_serializer: bool) -> SerResult<SerializationInfo> {
+/// The arguments serializer functions share. An error is raised as if by the function, as
+/// upstream raises it inside the call.
+fn info(
+    state: &SerializationState,
+    is_field_serializer: bool,
+) -> Result<SerializationInfo, HostError> {
     let field_name = if is_field_serializer {
         match state.field_name() {
             Some(name) => Some(name.to_owned()),
             None => {
-                return Err(SerializeError::Core(CoreError::Internal(
+                return Err(HostError::Core(CoreError::Runtime(
                     "Model field context expected for field serialization info but no model field was found"
                         .into(),
                 )));
@@ -140,21 +144,37 @@ fn info(state: &SerializationState, is_field_serializer: bool) -> SerResult<Seri
     })
 }
 
-/// The model a field serializer is given.
+/// The model a field serializer is given; an error is raised as if by the function.
 fn field_model(
     state: &SerializationState,
     is_field_serializer: bool,
     kind: &str,
-) -> SerResult<Option<Value>> {
+) -> Result<Option<Value>, HostError> {
     if !is_field_serializer {
         return Ok(None);
     }
     match &state.model {
         Some(model) => Ok(Some(model.clone())),
-        None => Err(SerializeError::Core(CoreError::Internal(format!(
+        None => Err(HostError::Core(CoreError::Runtime(format!(
             "Function {kind} serializer expected to be run inside the context of a model field but no model was found"
         )))),
     }
+}
+
+/// The model and info of a call, or the error the call raises without them.
+fn call_args(
+    state: &SerializationState,
+    is_field_serializer: bool,
+    info_arg: bool,
+    kind: &str,
+) -> Result<(Option<Value>, Option<SerializationInfo>), HostError> {
+    let model = field_model(state, is_field_serializer, kind)?;
+    let info = if info_arg {
+        Some(info(state, is_field_serializer)?)
+    } else {
+        None
+    };
+    Ok((model, info))
 }
 
 /// Port of upstream `on_error`: how an exception raised by the function ends serialization.
@@ -236,11 +256,10 @@ impl FunctionPlainSerializer {
         if !self.when_used.should_use(value, &state.extra) {
             return Ok(Ok((false, value.clone())));
         }
-        let model = field_model(state, self.is_field_serializer, "plain")?;
-        let info = if self.info_arg {
-            Some(info(state, self.is_field_serializer)?)
-        } else {
-            None
+        let (model, info) = match call_args(state, self.is_field_serializer, self.info_arg, "plain")
+        {
+            Ok(args) => args,
+            Err(e) => return Ok(Err(e)),
         };
         Ok(self
             .func
@@ -308,11 +327,10 @@ impl FunctionWrapSerializer {
         if !self.when_used.should_use(value, &state.extra) {
             return Ok(Ok((false, value.clone())));
         }
-        let model = field_model(state, self.is_field_serializer, "wrap")?;
-        let info = if self.info_arg {
-            Some(info(state, self.is_field_serializer)?)
-        } else {
-            None
+        let (model, info) = match call_args(state, self.is_field_serializer, self.info_arg, "wrap")
+        {
+            Ok(args) => args,
+            Err(e) => return Ok(Err(e)),
         };
         let mut handler = SerializationCallable {
             serializer: &self.serializer,
