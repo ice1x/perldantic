@@ -560,3 +560,182 @@ fn function_schemas_need_a_function() {
         assert!(err.contains(message), "{err}");
     }
 }
+
+/// An `int` schema with the serialization `ser`.
+fn int_with(ser: Vec<(&str, Value)>) -> Value {
+    Value::Dict(dict(vec![
+        ("type", "int".into()),
+        ("serialization", Value::Dict(dict(ser))),
+    ]))
+}
+
+fn build(schema: Value) -> SchemaSerializer {
+    SchemaSerializer::new(&schema, None).unwrap()
+}
+
+/// A dict schema with `keys` for its keys and ints for values.
+fn keyed_by(keys: Value) -> SchemaSerializer {
+    build(Value::Dict(dict(vec![
+        ("type", "dict".into()),
+        ("keys_schema", keys),
+        ("values_schema", j(r#"{"type": "int"}"#)),
+    ])))
+}
+
+fn one_entry(key: Value) -> Value {
+    Value::Dict(
+        dict(vec![])
+            .into_iter()
+            .chain([(key, Value::Int(1))])
+            .collect(),
+    )
+}
+
+/// `<value>` around what the handler gives.
+fn angled() -> Value {
+    function("angled", |call| match call {
+        HostCall::SerializeWrap { value, handler, .. } => {
+            let inner = handler.serialize(value, None)?;
+            Ok(Value::Str(format!("<{}>", inner.py_str())))
+        }
+        _ => panic!("a wrap serializer"),
+    })
+}
+
+#[test]
+fn wrap_functions_not_used_leave_the_value_to_the_inner_serializer() {
+    let wrap_json = || {
+        int_with(vec![
+            ("type", "function-wrap".into()),
+            ("function", angled()),
+            ("when_used", "json".into()),
+        ])
+    };
+    let s = build(wrap_json());
+    assert_eq!(to_python(&s, Value::Int(3)).unwrap(), Value::Int(3));
+    assert_eq!(to_json(&s, Value::Int(3)).unwrap(), r#""<3>""#);
+    let keys = keyed_by(wrap_json());
+    assert_eq!(
+        to_json(&keys, one_entry(Value::Int(3))).unwrap(),
+        r#"{"<3>":1}"#
+    );
+    let json_mode = SerializeOptions {
+        mode: SerMode::Json,
+        ..SerializeOptions::default()
+    };
+    assert_eq!(
+        keys.to_python(&one_entry(Value::Int(3)), &json_mode)
+            .unwrap()
+            .output,
+        j(r#"{"<3>": 1}"#)
+    );
+}
+
+#[test]
+fn functions_raising_on_dict_keys() {
+    let boom = plain("boom", |_| Err(HostError::Value("bad".into())));
+    let keys = keyed_by(int_with(vec![
+        ("type", "function-plain".into()),
+        ("function", boom),
+    ]));
+    let message = "Error calling function `boom`: ValueError: bad";
+    assert_eq!(
+        to_python(&keys, one_entry(Value::Int(3))).unwrap_err(),
+        SerializeError::Serialization(message.into())
+    );
+    assert_eq!(
+        to_json(&keys, one_entry(Value::Int(3))).unwrap_err(),
+        SerializeError::Serialization(format!(
+            "Error serializing to JSON: PydanticSerializationError: {message}"
+        ))
+    );
+}
+
+#[test]
+fn functions_as_union_choices() {
+    let union = |first: Value| {
+        build(Value::Dict(dict(vec![
+            ("type", "union".into()),
+            ("choices", Value::List(vec![first, j(r#"{"type": "str"}"#)])),
+        ])))
+    };
+    // a function raising PydanticSerializationUnexpectedValue: the next choice, then a warning
+    let unexpected = plain("unexpected", |_| {
+        Err(HostError::Serialization(SerializeError::UnexpectedValue(
+            UnexpectedValue::new_from_msg(Some("nope".into())),
+        )))
+    });
+    let s = union(int_with(vec![
+        ("type", "function-plain".into()),
+        ("function", unexpected),
+    ]));
+    let out = s
+        .to_python(&Value::Int(1), &SerializeOptions::default())
+        .unwrap();
+    assert_eq!(out.output, Value::Int(1));
+    assert_eq!(
+        out.warning.as_deref(),
+        Some(
+            "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(nope)\n  PydanticSerializationUnexpectedValue(Expected `str` - serialized value may not be as expected [input_value=1, input_type=int])"
+        )
+    );
+    assert_eq!(to_python(&s, Value::from("a")).unwrap(), Value::from("a"));
+
+    // a bool is no strict int, but the function's return schema retries laxly
+    let times_ten = plain("times_ten", |v| match v {
+        Value::Int(i) => Ok(Value::Int(i * 10)),
+        Value::Bool(b) => Ok(Value::Int(i64::from(b) * 10)),
+        other => panic!("{other:?}"),
+    });
+    let s = union(int_with(vec![
+        ("type", "function-plain".into()),
+        ("function", times_ten),
+        ("return_schema", j(r#"{"type": "int"}"#)),
+    ]));
+    assert_eq!(to_python(&s, Value::Int(1)).unwrap(), Value::Int(10));
+    assert_eq!(to_json(&s, Value::Bool(true)).unwrap(), "10");
+}
+
+#[test]
+fn field_serializers_need_a_field() {
+    // a field serializer on a model's fields schema: there is a model, but no field
+    let named = function("named", |_| panic!("not called"));
+    let mut fields = dict(vec![
+        ("type", "model-fields".into()),
+        (
+            "fields",
+            j(r#"{"a": {"type": "model-field", "schema": {"type": "int"}}}"#),
+        ),
+    ]);
+    fields.insert(
+        "serialization".into(),
+        Value::Dict(dict(vec![
+            ("type", "function-plain".into()),
+            ("function", named),
+            ("is_field_serializer", true.into()),
+            ("info_arg", true.into()),
+        ])),
+    );
+    let s = build(Value::Dict(dict(vec![
+        ("type", "model".into()),
+        ("cls", "M".into()),
+        ("schema", Value::Dict(fields)),
+    ])));
+    let model = Value::Model(std::sync::Arc::new(perldantic_core::Model {
+        class: "M".into(),
+        fields: dict(vec![("a", Value::Int(1))]),
+        fields_set: vec!["a".into()],
+        extra: None,
+    }));
+    let message = "Error calling function `named`: RuntimeError: Model field context expected for field serialization info but no model field was found";
+    assert_eq!(
+        to_python(&s, model.clone()).unwrap_err(),
+        SerializeError::Serialization(message.into())
+    );
+    assert_eq!(
+        to_json(&s, model).unwrap_err(),
+        SerializeError::Serialization(format!(
+            "Error serializing to JSON: PydanticSerializationError: {message}"
+        ))
+    );
+}
