@@ -230,6 +230,11 @@ pub fn tuple_as_decimal(items: &[Value]) -> Result<Decimal, TupleError> {
         Value::Str(s) if s == "F" => TupleExponent::Infinity,
         Value::Str(s) if s == "n" => TupleExponent::NaN,
         Value::Str(s) if s == "N" => TupleExponent::SignalingNaN,
+        Value::Str(_) => {
+            return Err(TupleError(
+                "string argument in the third position must be 'F', 'n' or 'N'",
+            ));
+        }
         other => {
             TupleExponent::Int(as_int(other).ok_or(TupleError("exponent must be an integer"))?)
         }
