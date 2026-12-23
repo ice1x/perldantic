@@ -22,6 +22,12 @@ env:
 permissions:
   contents: read
 
+# A new push cancels the runs of earlier commits on the same branch or pull request; a manual
+# release build is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
 jobs:
   linux:
     name: Library (${{ matrix.target }})
