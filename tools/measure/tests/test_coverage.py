@@ -9,7 +9,8 @@ from faker import Faker
 from measure.coverage import (
     CARGO_TEST,
     _run,
-    cargo_cdylib, cargo_test_binaries, cover_table, llvm_totals, perl_statements, summary_markdown,
+    below_targets, cargo_cdylib, cargo_test_binaries, cover_table, llvm_totals, main,
+    perl_statements, summary_markdown,
 )
 
 Faker.seed(20261223)
@@ -157,3 +158,41 @@ def test_the_rust_tests_build_in_debug_mode():
     # llvm-cov drops the counts of all but the first copy it reads
     assert '--release' not in CARGO_TEST
     assert CARGO_TEST[:2] == ['cargo', 'test']
+
+
+def test_nothing_is_below_targets_that_are_met():
+    rust = {'lines': 98.5, 'functions': 90.0}
+    assert below_targets(rust, 99.1, rust_lines=98, perl_statements=98) == []
+
+
+def test_targets_are_inclusive():
+    assert below_targets({'lines': 98.0, 'functions': 0}, 98.0,
+                         rust_lines=98, perl_statements=98) == []
+
+
+def test_each_missed_target_is_named():
+    rust = {'lines': 97.25, 'functions': 99.0}
+    assert below_targets(rust, 96.5, rust_lines=98, perl_statements=98) == [
+        'Rust lines: 97.25% is below the target of 98%',
+        'Perl statements: 96.50% is below the target of 98%',
+    ]
+
+
+def test_a_target_left_unset_is_not_checked():
+    rust = {'lines': 10.0, 'functions': 10.0}
+    assert below_targets(rust, 10.0, rust_lines=None, perl_statements=None) == []
+
+
+def test_perl_not_measured_misses_a_perl_target():
+    rust = {'lines': 99.0, 'functions': 99.0}
+    assert below_targets(rust, None, rust_lines=98, perl_statements=98) == [
+        'Perl statements: not measured (Devel::Cover is not installed)',
+    ]
+    assert below_targets(rust, None, rust_lines=98, perl_statements=None) == []
+
+
+@pytest.mark.parametrize('flag', ['--fail-under-lines', '--fail-under-perl'])
+def test_targets_must_be_percentages(flag, capsys):
+    with pytest.raises(SystemExit):
+        main([flag, '101'])
+    assert 'between 0 and 100' in capsys.readouterr().err
