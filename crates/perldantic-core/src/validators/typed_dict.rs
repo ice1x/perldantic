@@ -75,7 +75,7 @@ impl BuildValidator for TypedDictValidator {
             let field_info = as_dict(value)?;
             let Value::Str(name) = key else {
                 return Err(CoreError::Type(format!(
-                    "'{}' object cannot be converted to 'PyString'",
+                    "'{}' object is not an instance of 'str'",
                     key.type_name()
                 )));
             };

@@ -226,7 +226,7 @@ impl GeneralFieldsSerializer {
         for (key, value) in main_dict.iter() {
             let Value::Str(key_str) = key else {
                 return Err(SerializeError::Core(CoreError::Type(format!(
-                    "'{}' object cannot be converted to 'PyString'",
+                    "'{}' object is not an instance of 'str'",
                     key.type_name()
                 )))
                 .into());
