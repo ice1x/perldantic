@@ -2,9 +2,9 @@
 //! pydantic-core 2.49 with Python 3.12.
 
 use perldantic_core::{
-    Dict, EnumMember, EnumMixin, ErrorsOptions, InputType, JsonOptions, JsonSchemaOptions,
-    SchemaSerializer, SchemaValidator, SerMode, SerializeOptions, ValidateError, ValidateOptions,
-    Value, generate_json_schema,
+    CoreError, Dict, EnumMember, EnumMixin, ErrorsOptions, Function, HostCall, HostError,
+    HostFunction, InputType, JsonOptions, JsonSchemaOptions, SchemaSerializer, SchemaValidator,
+    SerMode, SerializeOptions, ValidateError, ValidateOptions, Value, generate_json_schema,
 };
 
 fn member(class: &str, name: &str, value: Value, mixin: Option<EnumMixin>) -> Value {
@@ -221,7 +221,86 @@ fn invalid_schemas_are_rejected() {
         unreachable!()
     };
     missing.insert("missing".into(), "hook".into());
-    assert!(message(Value::Dict(missing)).contains("host callbacks are not implemented"));
+    // pydantic-core calls it and reports the enum error; the port refuses it when building
+    assert_eq!(
+        message(Value::Dict(missing)),
+        "Error building \"enum\" validator:\n  TypeError: 'str' object is not callable"
+    );
+}
+
+/// The class's `_missing_` hook, as a host function: `r` is RED, `bad` a string, `boom`
+/// raises, anything else is not a member.
+struct Missing(std::sync::Arc<std::sync::Mutex<Vec<Value>>>);
+
+impl std::fmt::Debug for Missing {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Missing")
+    }
+}
+
+impl HostFunction for Missing {
+    fn name(&self) -> &'static str {
+        "_missing_"
+    }
+
+    fn call(&self, call: HostCall<'_>) -> Result<Value, HostError> {
+        let HostCall::Call { args, .. } = call else {
+            panic!("a called function");
+        };
+        let [value] = args.as_slice() else {
+            panic!("{args:?}");
+        };
+        self.0.lock().unwrap().push(value.clone());
+        match value {
+            Value::Str(s) if s == "r" => Ok(red()),
+            Value::Str(s) if s == "bad" => Ok(Value::from("nope")),
+            Value::Str(s) if s == "boom" => Err(HostError::Value("x".into())),
+            _ => Ok(Value::None),
+        }
+    }
+}
+
+#[test]
+fn the_missing_hook_finds_members_values_do_not_match() {
+    let calls = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let Value::Dict(mut schema) = color() else {
+        unreachable!()
+    };
+    schema.insert(
+        "missing".into(),
+        Value::Function(Function::new(Missing(std::sync::Arc::clone(&calls)))),
+    );
+    let v = SchemaValidator::new(&Value::Dict(schema), None).unwrap();
+    let lax = ValidateOptions::default();
+    let run = |input: &str| v.validate_value(&Value::from(input), &lax);
+    let json = |input: &str| v.validate_json(&format!("{input:?}"), &lax);
+
+    assert_eq!(run("g").unwrap(), green(), "members are found first");
+    assert_eq!(run("r").unwrap(), red());
+    assert_eq!(json("r").unwrap(), red());
+    assert_eq!(*calls.lock().unwrap(), [Value::from("r"), Value::from("r")]);
+    for input in ["zzz", "boom"] {
+        let Err(ValidateError::Validation(e)) = run(input) else {
+            panic!("expected the enum error for {input}");
+        };
+        assert_eq!(e.errors(&ErrorsOptions::default())[0].type_, "enum");
+    }
+    let Err(ValidateError::Core(error)) = run("bad") else {
+        panic!("expected a TypeError");
+    };
+    assert_eq!(
+        error,
+        CoreError::Type(
+            "error in Color._missing_: returned 'nope' instead of None or a valid member".into()
+        )
+    );
+    // strict host input must be a member, but JSON has only values
+    let strict = ValidateOptions {
+        strict: Some(true),
+        ..ValidateOptions::default()
+    };
+    assert!(v.validate_value(&Value::from("r"), &strict).is_err());
+    assert_eq!(v.validate_json(r#""r""#, &strict).unwrap(), red());
 }
 
 #[test]

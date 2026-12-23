@@ -119,6 +119,7 @@ sub _core_schema ($class, $ref) {
         cls     => $class,
         members => [map { $_->_perldantic_wire } @{$enum->{members}}],
         (defined $enum->{sub_type} ? (sub_type => $enum->{sub_type}) : ()),
+        ($class->can('_missing_') ? (missing => sub ($value) { $class->_missing_($value) }) : ()),
         ref     => $ref,
     };
 }
@@ -176,6 +177,10 @@ returned. When every value is an integer (a number, as written in the declaratio
 strings match too, as for pydantic's C<IntEnum>; likewise for floats and for strings (C<StrEnum>).
 Values of mixed kinds are matched as given;
 
+=item * when no value matches and the class has a C<_missing_> class method, as in Python,
+it is called with the input: a member it returns is the result, C<undef> or an exception mean
+no member, and anything else is an error (C<Perldantic::UsageError>, pydantic's C<TypeError>);
+
 =item * in strict mode Perl input must be a member; JSON input is always a value.
 
 =back
@@ -203,6 +208,16 @@ The members in declaration order.
 
 The member with that name or value, or C<undef> when there is none. Validate with a
 L<Perldantic::TypeAdapter> to raise an error instead.
+
+=head2 _missing_($value)
+
+An optional class method, which C<Perldantic::Enum> does not provide. Define it in an enum
+class to find members for input that matches no value, e.g. values in another case:
+
+    package Shop::Color {
+        use Perldantic::Enum RED => 'red', BLUE => 'blue';
+        sub _missing_ ($class, $value) { $class->from_value(lc $value) }
+    }
 
 =head2 name, value
 
