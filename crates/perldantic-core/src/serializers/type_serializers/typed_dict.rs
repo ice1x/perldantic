@@ -66,27 +66,22 @@ impl BuildSerializer for TypedDictSerializer {
                 ));
                 continue;
             }
-            if field_info
-                .get_str("serialization_exclude_if")
-                .is_some_and(|v| !matches!(v, Value::None))
-            {
-                return schema_err!(
-                    "`serialization_exclude_if` is not supported yet: host callbacks are not implemented"
-                );
-            }
             let alias: Option<String> = field_info.get_as("serialization_alias")?;
             let field_schema: Dict = field_info.get_as_req("schema")?;
             let serializer = CombinedSerializer::build(&field_schema, config, definitions)
                 .map_err(|e| {
                     CoreError::Schema(format!("Field `{key}`:\n  {}: {e}", e.kind().python_name()))
                 })?;
-            fields.push(SerField::new(
-                key.clone(),
-                alias,
-                Some(serializer),
-                required,
-                serialize_by_alias,
-            ));
+            fields.push(
+                SerField::new(
+                    key.clone(),
+                    alias,
+                    Some(serializer),
+                    required,
+                    serialize_by_alias,
+                )
+                .with_exclude_if(field_info)?,
+            );
         }
 
         Ok(Arc::new(CombinedSerializer::TypedDict(Box::new(Self {

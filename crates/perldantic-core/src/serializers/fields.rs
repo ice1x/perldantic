@@ -1,13 +1,12 @@
 //! Serializing the fields of models and typed dicts. Port of upstream `serializers/fields.rs`.
-//!
-//! `serialization_exclude_if` needs a host callback that is not wired yet and is rejected when
-//! the serializer is built.
 
 use std::borrow::Cow;
 use std::sync::Arc;
 
 use serde::ser::SerializeMap;
 
+use crate::core_error::{CoreError, CoreResult};
+use crate::host::{Function, HostCall, HostError};
 use crate::value::{Dict, Value};
 
 use super::computed_fields::ComputedFields;
@@ -27,6 +26,8 @@ pub(super) struct SerField {
     pub serializer: Option<Arc<CombinedSerializer>>,
     pub required: bool,
     pub serialize_by_alias: Option<bool>,
+    /// `serialization_exclude_if`: the field is left out when this returns true for its value.
+    pub exclude_if: Option<Function>,
 }
 
 impl SerField {
@@ -43,7 +44,14 @@ impl SerField {
             serializer,
             required,
             serialize_by_alias,
+            exclude_if: None,
         }
+    }
+
+    /// With the `serialization_exclude_if` of `field_info`.
+    pub fn with_exclude_if(mut self, field_info: &Dict) -> CoreResult<Self> {
+        self.exclude_if = exclude_if_function(field_info)?;
+        Ok(self)
     }
 
     pub fn get_key(&self, extra: &Extra) -> &str {
@@ -53,6 +61,55 @@ impl SerField {
             return alias;
         }
         &self.key
+    }
+}
+
+/// The `serialization_exclude_if` of a field's schema, a host function or `None`. Upstream
+/// takes any object and fails when calling it; the port refuses one that is no function here.
+pub(super) fn exclude_if_function(field_info: &Dict) -> CoreResult<Option<Function>> {
+    match field_info.get_str("serialization_exclude_if") {
+        None | Some(Value::None) => Ok(None),
+        Some(Value::Function(function)) => Ok(Some(function.clone())),
+        Some(other) => Err(CoreError::Type(format!(
+            "'{}' object is not callable",
+            other.type_name()
+        ))),
+    }
+}
+
+/// Whether `exclude_if` (if any) says to leave out `value`: it must return a bool, and what it
+/// raises is raised.
+pub(super) fn exclude_if(exclude_if: Option<&Function>, value: &Value) -> SerResult<bool> {
+    let Some(function) = exclude_if else {
+        return Ok(false);
+    };
+    let call = HostCall::Call {
+        args: vec![value.clone()],
+        kwargs: Dict::new(),
+    };
+    match function.call(call) {
+        Ok(Value::Bool(exclude)) => Ok(exclude),
+        Ok(Value::None) => Err(SerializeError::Core(CoreError::Type(
+            "'None' is not an instance of 'bool'".into(),
+        ))),
+        Ok(other) => Err(SerializeError::Core(CoreError::Type(format!(
+            "'{}' object is not an instance of 'bool'",
+            other.type_name()
+        )))),
+        Err(error) => Err(raised(error, function.name())),
+    }
+}
+
+/// What a host function called while serializing raised, as the serializer raises it.
+pub(super) fn raised(error: HostError, function_name: &str) -> SerializeError {
+    match error {
+        HostError::Serialization(e) => e,
+        HostError::Value(message) => SerializeError::Core(CoreError::Value(message)),
+        HostError::Core(e) => SerializeError::Core(e),
+        HostError::Other(exception) => SerializeError::Core(CoreError::Host(exception)),
+        other => SerializeError::Serialization(format!(
+            "Error calling function `{function_name}`: {other}"
+        )),
     }
 }
 
@@ -168,13 +225,11 @@ impl GeneralFieldsSerializer {
 
         for (key, value) in main_dict.iter() {
             let Value::Str(key_str) = key else {
-                return Err(
-                    SerializeError::Core(crate::core_error::CoreError::Type(format!(
-                        "'{}' object cannot be converted to 'PyString'",
-                        key.type_name()
-                    )))
-                    .into(),
-                );
+                return Err(SerializeError::Core(CoreError::Type(format!(
+                    "'{}' object cannot be converted to 'PyString'",
+                    key.type_name()
+                )))
+                .into());
             };
             let state = &mut state.scoped_set_field_name(Some(key_str.clone()));
             if let Some(field) = self.field(key_str) {
@@ -247,6 +302,7 @@ impl GeneralFieldsSerializer {
         // filtering on the value
         if unset
             || exclude_field_by_value(value, state)
+            || exclude_if(field.exclude_if.as_ref(), value)?
             || exclude_default(value, &state.extra, serializer)?
         {
             return Ok(None);

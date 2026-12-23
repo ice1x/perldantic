@@ -49,6 +49,9 @@ UNIONS = {
     'nested': cs.union_schema([cs.union_schema([cs.int_schema(), cs.bool_schema()]), cs.str_schema()]),
     'bytes-hex': cs.union_schema([cs.bytes_schema(), cs.int_schema()]),
     'empty': {'type': 'union', 'choices': []},
+    'literals': cs.union_schema([cs.literal_schema([1, 2]), cs.literal_schema(['a']),
+                                 cs.literal_schema([True, None, 2.5])]),
+    'literal-or-int': cs.union_schema([cs.literal_schema(['a']), cs.int_schema()]),
     'tagged': cs.tagged_union_schema(
         {'a': cs.typed_dict_schema({'kind': cs.typed_dict_field(cs.literal_schema(['a'])),
                                     'n': cs.typed_dict_field(cs.int_schema())}),
@@ -60,7 +63,7 @@ UNIONS = {
 }
 
 UNION_VALUES = [1, 'a', True, b'\xff', [1, 2], ['a'], {'a': 1}, {'kind': 'a', 'n': 1}, {'kind': 'b', 's': 'x'},
-                {'kind': 'c'}, {'kind': 'a', 'n': 'x'}, None, 1.5]
+                {'kind': 'c'}, {'kind': 'a', 'n': 'x'}, None, 1.5, 2, 2.5, 3]
 
 
 @pytest.mark.parametrize('name', sorted(UNIONS))
