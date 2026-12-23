@@ -900,10 +900,6 @@ sub _inflate_object ($class, $self, $fields_set, $extra, $args = undef) {
     return $self;
 }
 
-sub _build ($self, $args) {
-    $self->$_($args) for @{_plan(ref $self)->{builds}};
-}
-
 # ---- pydantic methods ---------------------------------------------------------------------
 
 sub _class_method ($name, $class) {

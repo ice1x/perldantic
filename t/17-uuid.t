@@ -36,11 +36,23 @@ subtest 'value class' => sub {
     ok $v4 lt $u, 'ordered like Python: by value';
     is [sort { $a cmp $b } $u, $v4], [$v4, $u];
 
+    ok !!$u, 'UUIDs are true, even the nil one';
+    ok !!Perldantic::Uuid->new('00000000-0000-0000-0000-000000000000');
+    ok $u ne [], 'what is no UUID is not equal';
+    is Perldantic::Uuid->new('12345678-1234-1234-0234-567812345678')->variant, 'reserved for NCS compatibility';
+    is Perldantic::Uuid->new('12345678-1234-1234-c234-567812345678')->variant,
+        'reserved for Microsoft compatibility';
+    my $future = Perldantic::Uuid->new('12345678-1234-1234-e234-567812345678');
+    is $future->variant, 'reserved for future definition';
+    is $future->version, undef, 'only RFC 4122 UUIDs have a version';
+
     my $e = dies { Perldantic::Uuid->new('nope') };
     isa_ok $e, 'Perldantic::UsageError';
     is $e->message, "Perldantic::Uuid->new: invalid UUID 'nope'";
     $e = dies { Perldantic::Uuid->new(bytes => 'short') };
     is $e->message, 'Perldantic::Uuid->new: bytes must be 16 bytes long, got 5';
+    $e = dies { Perldantic::Uuid->new(hex => 'ab', 'extra') };
+    is $e->message, 'Perldantic::Uuid->new: takes a UUID string, hex => $hex or bytes => $bytes';
 };
 
 subtest 'wire' => sub {

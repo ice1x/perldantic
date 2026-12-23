@@ -129,6 +129,22 @@ impl From<Vec<u8>> for EitherBytes<'_> {
 pub enum EitherInt {
     I64(i64),
     BigInt(BigInt),
+    /// A host value validation hands back as it is: the value of a plain enum member
+    /// (upstream's `EitherInt::Py` from `maybe_as_enum`).
+    Py(Value),
+}
+
+/// The integer of a host value, as Python's `int` extraction reads it (`bool` included).
+fn value_as_int(value: &Value) -> ValResult<Int> {
+    match value {
+        Value::Int(i) => Ok(Int::I64(*i)),
+        Value::BigInt(b) => Ok(Int::Big(b.clone())),
+        Value::Bool(b) => Ok(Int::I64(i64::from(*b))),
+        _ => Err(ValError::new(
+            ErrorTypeDefaults::IntParsingSize,
+            value.clone(),
+        )),
+    }
 }
 
 impl EitherInt {
@@ -137,26 +153,35 @@ impl EitherInt {
             Self::I64(i) => Ok(i),
             Self::BigInt(b) => i64::try_from(&b)
                 .map_err(|_| ValError::new(ErrorTypeDefaults::IntParsingSize, Value::BigInt(b))),
+            Self::Py(value) => match value_as_int(&value)? {
+                Int::I64(i) => Ok(i),
+                Int::Big(_) => Err(ValError::new(ErrorTypeDefaults::IntParsingSize, value)),
+            },
         }
     }
 
-    pub fn as_int(&self) -> Int {
+    pub fn as_int(&self) -> ValResult<Int> {
         match self {
-            Self::I64(i) => Int::I64(*i),
-            Self::BigInt(b) => Int::Big(b.clone()),
+            Self::I64(i) => Ok(Int::I64(*i)),
+            Self::BigInt(b) => Ok(Int::Big(b.clone())),
+            Self::Py(value) => value_as_int(value),
         }
     }
 
     pub fn as_bool(&self) -> Option<bool> {
-        match self {
-            Self::I64(0) => Some(false),
-            Self::I64(1) => Some(true),
-            Self::I64(_) => None,
-            Self::BigInt(i) => match u8::try_from(i) {
-                Ok(0) => Some(false),
-                Ok(1) => Some(true),
-                _ => None,
-            },
+        let small = |i: &Int| match i {
+            Int::I64(i) => u8::try_from(*i).ok(),
+            Int::Big(b) => u8::try_from(b).ok(),
+        };
+        let int = match self {
+            Self::I64(i) => Int::I64(*i),
+            Self::BigInt(b) => Int::Big(b.clone()),
+            Self::Py(value) => value_as_int(value).ok()?,
+        };
+        match small(&int) {
+            Some(0) => Some(false),
+            Some(1) => Some(true),
+            _ => None,
         }
     }
 
@@ -164,6 +189,7 @@ impl EitherInt {
         match self {
             Self::I64(i) => Value::Int(i),
             Self::BigInt(b) => Value::from(b),
+            Self::Py(value) => value,
         }
     }
 }
@@ -432,6 +458,26 @@ mod tests {
             EitherInt::BigInt(BigInt::from(i64::MAX)).into_value(),
             Value::Int(i64::MAX)
         ));
+    }
+
+    #[test]
+    fn either_int_of_a_host_value() {
+        let yes = EitherInt::Py(Value::Bool(true));
+        assert_eq!(yes.clone().into_i64().unwrap(), 1);
+        assert_eq!(yes.as_int().unwrap(), Int::I64(1));
+        assert_eq!(yes.as_bool(), Some(true));
+        assert_eq!(
+            yes.into_value(),
+            Value::Bool(true),
+            "the value comes back as it is"
+        );
+        let big = EitherInt::Py(Value::from(BigInt::from(2).pow(70)));
+        assert_eq!(big.as_int().unwrap(), Int::Big(BigInt::from(2).pow(70)));
+        assert!(big.into_i64().is_err());
+        let text = EitherInt::Py(Value::from("x"));
+        assert!(text.as_int().is_err());
+        assert_eq!(text.as_bool(), None);
+        assert!(text.into_i64().is_err());
     }
 
     #[test]
