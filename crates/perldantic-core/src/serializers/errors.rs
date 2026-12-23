@@ -292,3 +292,150 @@ impl fmt::Display for UnexpectedValue {
         f.write_str(&message)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::host::HostException;
+
+    fn unexpected(
+        message: Option<&str>,
+        field_name: Option<&str>,
+        field_type: Option<&str>,
+        input_value: Option<Value>,
+    ) -> UnexpectedValue {
+        UnexpectedValue::new(
+            message.map(str::to_owned),
+            field_name.map(str::to_owned),
+            field_type.map(str::to_owned),
+            input_value,
+        )
+    }
+
+    #[test]
+    fn errors_are_named_as_pydantic_core_raises_them() {
+        let serialization = SerializeError::Serialization("boom".to_owned());
+        assert_eq!(serialization.python_name(), "PydanticSerializationError");
+        assert_eq!(
+            serialization.py_display(),
+            "PydanticSerializationError: boom"
+        );
+        let value = SerializeError::UnexpectedValue(UnexpectedValue::new_from_msg(None));
+        assert_eq!(value.python_name(), "PydanticSerializationUnexpectedValue");
+        assert_eq!(
+            value.py_display(),
+            "PydanticSerializationUnexpectedValue: Unexpected Value"
+        );
+        let type_error: SerializeError = CoreError::Type("bad key".to_owned()).into();
+        assert_eq!(type_error.python_name(), "TypeError");
+        assert_eq!(type_error.py_display(), "TypeError: bad key");
+        let host = SerializeError::Core(CoreError::Host(HostException::new("died in Perl", ())));
+        assert_eq!(
+            host.py_display(),
+            "died in Perl",
+            "a host's own exception as it is"
+        );
+    }
+
+    #[test]
+    fn errors_written_inside_serde_come_back() {
+        let back = |message: String| se_err_py_err(&PythonSerializerError { message });
+        assert_eq!(
+            back(format!("{UNEXPECTED_TYPE_SER_MARKER}odd")),
+            SerializeError::UnexpectedValue(UnexpectedValue::new_from_msg(Some("odd".to_owned())))
+        );
+        assert_eq!(
+            back(UNEXPECTED_TYPE_SER_MARKER.to_owned()),
+            SerializeError::UnexpectedValue(UnexpectedValue::new_from_msg(None)),
+            "no message is no message"
+        );
+        assert_eq!(
+            back(format!("{SERIALIZATION_ERR_MARKER}bad")),
+            SerializeError::Serialization("bad".to_owned())
+        );
+        assert_eq!(
+            back("disk full".to_owned()),
+            SerializeError::Serialization("Error serializing to JSON: disk full".to_owned())
+        );
+        let custom: PythonSerializerError = ser::Error::custom("x");
+        assert_eq!(custom.to_string(), "x");
+        let through: PythonSerializerError =
+            py_err_se_err(&SerializeError::Serialization("y".to_owned()));
+        assert_eq!(through.to_string(), "PydanticSerializationError: y");
+    }
+
+    #[test]
+    fn unexpected_values_describe_the_value() {
+        let all = unexpected(
+            Some("Bad"),
+            Some("qty"),
+            Some("int"),
+            Some(Value::from("x")),
+        );
+        assert_eq!(
+            all.to_string(),
+            "Bad: Expected `int` - serialized value may not be as expected \
+             [field_name='qty', input_value='x', input_type=str]"
+        );
+        assert_eq!(
+            all.repr(),
+            format!("PydanticSerializationUnexpectedValue({all})")
+        );
+        assert_eq!(
+            all.perl_text(),
+            "Bad: Expected `Int` - serialized value may not be as expected \
+             [field_name='qty', input_value='x', input_type=Str]"
+        );
+        let no_field = unexpected(None, None, Some("int"), Some(Value::Int(3)));
+        assert_eq!(
+            no_field.to_string(),
+            "Expected `int` - serialized value may not be as expected [input_value=3, input_type=int]"
+        );
+        let type_only = unexpected(None, None, Some("list[int]"), None);
+        assert_eq!(type_only.to_string(), "Expected `list[int]`");
+        assert_eq!(type_only.perl_text(), "Expected `ArrayRef[Int]`");
+        let empty = unexpected(None, Some("unused"), None, None);
+        assert_eq!(empty.to_string(), "Unexpected Value");
+        assert_eq!(empty.perl_text(), "Unexpected Value");
+        let long = UnexpectedValue::new_from_parts(None, None, Some(Value::from("y".repeat(80))));
+        let text = long.to_string();
+        assert!(
+            text.contains("y...y") && text.len() < 100,
+            "long values are cut in the middle: {text}"
+        );
+    }
+
+    #[test]
+    fn type_names_are_perl_types() {
+        let names = [
+            ("int", "Int"),
+            ("str", "Str"),
+            ("float", "Num"),
+            ("bool", "Bool"),
+            ("bytes", "Bytes"),
+            ("none", "Undef"),
+            ("any", "Any"),
+            ("set[frozenset[int]]", "ArrayRef[ArrayRef[Int]]"),
+            ("tuple[int, ...]", "Tuple[Int, ...]"),
+            ("dict[str, typed-dict]", "Map[Str, Dict]"),
+            ("Union[int, none]", "AnyOf[Int, Undef]"),
+            ("TaggedUnion[model, dataclass]", "AnyOf[model, dataclass]"),
+            ("nullable[literal[1, 2]]", "Maybe[Literal[1, 2]]"),
+            ("enum", "Enum"),
+            ("decimal", "Decimal"),
+            ("uuid", "Uuid"),
+            ("url", "Url"),
+            ("multi-host-url", "MultiHostUrl"),
+            ("date", "Date"),
+            ("time", "Time"),
+            ("datetime", "DateTime"),
+            ("timedelta", "Duration"),
+            ("json[any]", "Json[Any]"),
+            ("chain", "Chain"),
+            ("My::Class", "My::Class"),
+        ];
+        for (python, perl) in names {
+            assert_eq!(perl_type_expr(python), perl, "{python}");
+        }
+    }
+}
