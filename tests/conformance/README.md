@@ -27,10 +27,23 @@ Re-record after moving the upstream base (see `upstream/UPSTREAM.md`):
 tools/conformance/record.sh
 ```
 
+### Perldantic's own cases
+
+`perldantic/` is generated the same way from Perldantic's own cases,
+[`tools/conformance/cases/`](../../tools/conformance/cases): pytest modules that drive
+pydantic-core through schemas and inputs that upstream's tests do not reach, so that what the
+core does there is checked against pydantic too, not against what we expect it to do. They
+assert nothing themselves; the recording is their result. They exist mainly for test coverage
+(`docs/COVERAGE.md`). Record only them with:
+
+```bash
+tools/conformance/record.sh perldantic
+```
+
 ## File layout
 
 `upstream/<path of the upstream test module>.json`, e.g. `upstream/tests/validators/test_int.json`,
-holding a JSON array of cases sorted by `id`.
+holding a JSON array of cases sorted by `id`; likewise `perldantic/cases/<module>.json`.
 
 ## Case format
 

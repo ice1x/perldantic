@@ -1,0 +1,770 @@
+[
+ {
+  "id": "cases/test_serializer_json_format.py::test_format['\\xf6'-False-0]#0",
+  "test": "cases/test_serializer_json_format.py::test_format['\\xf6'-False-0]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": "ö",
+  "options": {
+   "indent": 0,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "\"ö\""
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format['\\xf6'-False-2]#0",
+  "test": "cases/test_serializer_json_format.py::test_format['\\xf6'-False-2]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": "ö",
+  "options": {
+   "indent": 2,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "\"ö\""
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format['\\xf6'-False-4]#0",
+  "test": "cases/test_serializer_json_format.py::test_format['\\xf6'-False-4]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": "ö",
+  "options": {
+   "indent": 4,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "\"ö\""
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format['\\xf6'-False-None]#0",
+  "test": "cases/test_serializer_json_format.py::test_format['\\xf6'-False-None]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": "ö",
+  "options": {
+   "indent": null,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "\"ö\""
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format['\\xf6'-True-0]#0",
+  "test": "cases/test_serializer_json_format.py::test_format['\\xf6'-True-0]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": "ö",
+  "options": {
+   "indent": 0,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "\"\\u00f6\""
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format['\\xf6'-True-2]#0",
+  "test": "cases/test_serializer_json_format.py::test_format['\\xf6'-True-2]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": "ö",
+  "options": {
+   "indent": 2,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "\"\\u00f6\""
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format['\\xf6'-True-4]#0",
+  "test": "cases/test_serializer_json_format.py::test_format['\\xf6'-True-4]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": "ö",
+  "options": {
+   "indent": 4,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "\"\\u00f6\""
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format['\\xf6'-True-None]#0",
+  "test": "cases/test_serializer_json_format.py::test_format['\\xf6'-True-None]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": "ö",
+  "options": {
+   "indent": null,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "\"\\u00f6\""
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[['\\u65e5\\u672c', {'k': 'v'}]-False-0]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[['\\u65e5\\u672c', {'k': 'v'}]-False-0]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": [
+   "日本",
+   {
+    "k": "v"
+   }
+  ],
+  "options": {
+   "indent": 0,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "[\n\"日本\",\n{\n\"k\": \"v\"\n}\n]"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[['\\u65e5\\u672c', {'k': 'v'}]-False-2]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[['\\u65e5\\u672c', {'k': 'v'}]-False-2]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": [
+   "日本",
+   {
+    "k": "v"
+   }
+  ],
+  "options": {
+   "indent": 2,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "[\n  \"日本\",\n  {\n    \"k\": \"v\"\n  }\n]"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[['\\u65e5\\u672c', {'k': 'v'}]-False-4]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[['\\u65e5\\u672c', {'k': 'v'}]-False-4]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": [
+   "日本",
+   {
+    "k": "v"
+   }
+  ],
+  "options": {
+   "indent": 4,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "[\n    \"日本\",\n    {\n        \"k\": \"v\"\n    }\n]"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[['\\u65e5\\u672c', {'k': 'v'}]-False-None]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[['\\u65e5\\u672c', {'k': 'v'}]-False-None]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": [
+   "日本",
+   {
+    "k": "v"
+   }
+  ],
+  "options": {
+   "indent": null,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "[\"日本\",{\"k\":\"v\"}]"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[['\\u65e5\\u672c', {'k': 'v'}]-True-0]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[['\\u65e5\\u672c', {'k': 'v'}]-True-0]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": [
+   "日本",
+   {
+    "k": "v"
+   }
+  ],
+  "options": {
+   "indent": 0,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "[\n\"\\u65e5\\u672c\",\n{\n\"k\": \"v\"\n}\n]"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[['\\u65e5\\u672c', {'k': 'v'}]-True-2]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[['\\u65e5\\u672c', {'k': 'v'}]-True-2]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": [
+   "日本",
+   {
+    "k": "v"
+   }
+  ],
+  "options": {
+   "indent": 2,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "[\n  \"\\u65e5\\u672c\",\n  {\n    \"k\": \"v\"\n  }\n]"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[['\\u65e5\\u672c', {'k': 'v'}]-True-4]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[['\\u65e5\\u672c', {'k': 'v'}]-True-4]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": [
+   "日本",
+   {
+    "k": "v"
+   }
+  ],
+  "options": {
+   "indent": 4,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "[\n    \"\\u65e5\\u672c\",\n    {\n        \"k\": \"v\"\n    }\n]"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[['\\u65e5\\u672c', {'k': 'v'}]-True-None]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[['\\u65e5\\u672c', {'k': 'v'}]-True-None]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": [
+   "日本",
+   {
+    "k": "v"
+   }
+  ],
+  "options": {
+   "indent": null,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "[\"\\u65e5\\u672c\",{\"k\":\"v\"}]"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[[]-False-0]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[[]-False-0]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": [],
+  "options": {
+   "indent": 0,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "[]"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[[]-False-2]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[[]-False-2]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": [],
+  "options": {
+   "indent": 2,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "[]"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[[]-False-4]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[[]-False-4]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": [],
+  "options": {
+   "indent": 4,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "[]"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[[]-False-None]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[[]-False-None]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": [],
+  "options": {
+   "indent": null,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "[]"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[[]-True-0]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[[]-True-0]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": [],
+  "options": {
+   "indent": 0,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "[]"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[[]-True-2]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[[]-True-2]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": [],
+  "options": {
+   "indent": 2,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "[]"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[[]-True-4]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[[]-True-4]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": [],
+  "options": {
+   "indent": 4,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "[]"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[[]-True-None]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[[]-True-None]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": [],
+  "options": {
+   "indent": null,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "[]"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[{'caf\\xe9': ['\\xfc', 1, None]}-False-0]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[{'caf\\xe9': ['\\xfc', 1, None]}-False-0]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "café": [
+    "ü",
+    1,
+    null
+   ]
+  },
+  "options": {
+   "indent": 0,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "{\n\"café\": [\n\"ü\",\n1,\nnull\n]\n}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[{'caf\\xe9': ['\\xfc', 1, None]}-False-2]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[{'caf\\xe9': ['\\xfc', 1, None]}-False-2]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "café": [
+    "ü",
+    1,
+    null
+   ]
+  },
+  "options": {
+   "indent": 2,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "{\n  \"café\": [\n    \"ü\",\n    1,\n    null\n  ]\n}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[{'caf\\xe9': ['\\xfc', 1, None]}-False-4]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[{'caf\\xe9': ['\\xfc', 1, None]}-False-4]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "café": [
+    "ü",
+    1,
+    null
+   ]
+  },
+  "options": {
+   "indent": 4,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "{\n    \"café\": [\n        \"ü\",\n        1,\n        null\n    ]\n}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[{'caf\\xe9': ['\\xfc', 1, None]}-False-None]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[{'caf\\xe9': ['\\xfc', 1, None]}-False-None]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "café": [
+    "ü",
+    1,
+    null
+   ]
+  },
+  "options": {
+   "indent": null,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "{\"café\":[\"ü\",1,null]}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[{'caf\\xe9': ['\\xfc', 1, None]}-True-0]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[{'caf\\xe9': ['\\xfc', 1, None]}-True-0]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "café": [
+    "ü",
+    1,
+    null
+   ]
+  },
+  "options": {
+   "indent": 0,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "{\n\"caf\\u00e9\": [\n\"\\u00fc\",\n1,\nnull\n]\n}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[{'caf\\xe9': ['\\xfc', 1, None]}-True-2]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[{'caf\\xe9': ['\\xfc', 1, None]}-True-2]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "café": [
+    "ü",
+    1,
+    null
+   ]
+  },
+  "options": {
+   "indent": 2,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "{\n  \"caf\\u00e9\": [\n    \"\\u00fc\",\n    1,\n    null\n  ]\n}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[{'caf\\xe9': ['\\xfc', 1, None]}-True-4]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[{'caf\\xe9': ['\\xfc', 1, None]}-True-4]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "café": [
+    "ü",
+    1,
+    null
+   ]
+  },
+  "options": {
+   "indent": 4,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "{\n    \"caf\\u00e9\": [\n        \"\\u00fc\",\n        1,\n        null\n    ]\n}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[{'caf\\xe9': ['\\xfc', 1, None]}-True-None]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[{'caf\\xe9': ['\\xfc', 1, None]}-True-None]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "café": [
+    "ü",
+    1,
+    null
+   ]
+  },
+  "options": {
+   "indent": null,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "{\"caf\\u00e9\":[\"\\u00fc\",1,null]}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[{}-False-0]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[{}-False-0]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {},
+  "options": {
+   "indent": 0,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "{}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[{}-False-2]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[{}-False-2]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {},
+  "options": {
+   "indent": 2,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "{}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[{}-False-4]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[{}-False-4]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {},
+  "options": {
+   "indent": 4,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "{}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[{}-False-None]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[{}-False-None]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {},
+  "options": {
+   "indent": null,
+   "ensure_ascii": false
+  },
+  "expected": {
+   "json": "{}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[{}-True-0]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[{}-True-0]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {},
+  "options": {
+   "indent": 0,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "{}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[{}-True-2]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[{}-True-2]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {},
+  "options": {
+   "indent": 2,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "{}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[{}-True-4]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[{}-True-4]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {},
+  "options": {
+   "indent": 4,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "{}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_json_format.py::test_format[{}-True-None]#0",
+  "test": "cases/test_serializer_json_format.py::test_format[{}-True-None]",
+  "schema": {
+   "type": "any"
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {},
+  "options": {
+   "indent": null,
+   "ensure_ascii": true
+  },
+  "expected": {
+   "json": "{}"
+  }
+ }
+]
