@@ -18,6 +18,10 @@ Perl statements (85.6% of branches, 95.3% of subroutines).
 cd tools && python -m measure.coverage --out ../coverage
 ```
 
+With `--fail-under-lines 98 --fail-under-perl 98` it also exits with status 1, naming each
+target it missed, when Rust lines or Perl statements are below 98%. A Perl target counts as
+missed when Devel::Cover is not installed.
+
 The run needs `cargo-llvm-cov`, the `llvm-tools` rustup component, and the distribution's build
 dependencies. It measures Perl only when Devel::Cover is installed. The *Coverage* job in
 `.github/workflows/ci.yml` runs it on every change and keeps the reports as an artifact.

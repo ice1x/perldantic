@@ -2,6 +2,7 @@
 modules under the Perl tests.
 
     python -m measure.coverage [--out coverage] [--work DIR]
+                               [--fail-under-lines PCT] [--fail-under-perl PCT]
 
 copies the working tree (tracked and untracked files that git does not ignore) to a scratch
 directory, so the instrumented build never mixes with a normal one, and there:
@@ -14,7 +15,9 @@ directory, so the instrumented build never mixes with a normal one, and there:
    library.
 
 It writes `rust.txt` (per file), `rust.lcov`, `perl.txt` and `cover_db/` (Devel::Cover) and
-`summary.md` to `--out`, and prints the summary. docs/COVERAGE.md describes the targets.
+`summary.md` to `--out`, and prints the summary. With `--fail-under-lines` or
+`--fail-under-perl` it exits with status 1 when Rust lines or Perl statements are below that
+percentage. docs/COVERAGE.md describes the targets.
 """
 
 from __future__ import annotations
@@ -93,6 +96,21 @@ def perl_statements(text: str) -> float:
     raise ValueError('the Devel::Cover report has no Total row')
 
 
+def below_targets(rust: dict[str, float], perl: float | None, *,
+                  rust_lines: float | None, perl_statements: float | None) -> list[str]:
+    """The targets the totals miss, one message each; a target of None is not checked."""
+    missed = []
+    if rust_lines is not None and rust['lines'] < rust_lines:
+        missed.append(f'Rust lines: {rust["lines"]:.2f}% is below the target of {rust_lines:g}%')
+    if perl_statements is not None:
+        if perl is None:
+            missed.append('Perl statements: not measured (Devel::Cover is not installed)')
+        elif perl < perl_statements:
+            missed.append(
+                f'Perl statements: {perl:.2f}% is below the target of {perl_statements:g}%')
+    return missed
+
+
 def summary_markdown(rust: dict[str, float], *, perl: str | None) -> str:
     lines = ['## Coverage', '', '| | |', '|---|---|',
              f'| Rust lines | {rust["lines"]:.2f}% |',
@@ -148,7 +166,8 @@ def _perl_has_cover(work: Path) -> bool:
                           capture_output=True).returncode == 0
 
 
-def measure(work: Path, out: Path) -> str:
+def measure(work: Path, out: Path) -> tuple[str, dict[str, float], float | None]:
+    """The summary, the Rust totals and the Perl statement total (None when not measured)."""
     env = _instrumented_env(work)
     _run(['cargo', 'llvm-cov', 'clean', '--workspace'], cwd=work, env=env)
     _run(CARGO_TEST, cwd=work, env=env)
@@ -190,21 +209,34 @@ def measure(work: Path, out: Path) -> str:
         _run([*cov, 'export', '-summary-only', *common], cwd=work, capture=True)))
 
     perl = None
+    perl_total = None
     if cover:
         text = _run(['cover', str(out / 'cover_db'), '-report', 'text'], cwd=work, capture=True)
         (out / 'perl.txt').write_text(text)
         _run(['cover', str(out / 'cover_db'), '-report', 'html', '-outputdir',
               str(out / 'perl-html')], cwd=work, capture=True)
         perl = cover_table(text)
+        perl_total = perl_statements(text)
     summary = summary_markdown(rust, perl=perl)
     (out / 'summary.md').write_text(summary)
-    return summary
+    return summary, rust, perl_total
+
+
+def _percentage(text: str) -> float:
+    value = float(text)
+    if not 0 <= value <= 100:
+        raise argparse.ArgumentTypeError(f'{text} is not between 0 and 100')
+    return value
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--out', type=Path, default=Path('coverage'), help='where the reports go')
     parser.add_argument('--work', type=Path, help='the scratch directory (default: a new one)')
+    parser.add_argument('--fail-under-lines', type=_percentage, metavar='PCT',
+                        help='fail when Rust lines are below PCT percent')
+    parser.add_argument('--fail-under-perl', type=_percentage, metavar='PCT',
+                        help='fail when Perl statements are below PCT percent')
     args = parser.parse_args(argv)
 
     out = args.out.resolve()
@@ -214,8 +246,13 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f'{work} is not empty')
     work.mkdir(parents=True, exist_ok=True)
     _copy_tree(ROOT, work)
-    sys.stdout.write(measure(work, out))
-    return 0
+    summary, rust, perl = measure(work, out)
+    sys.stdout.write(summary)
+    missed = below_targets(rust, perl, rust_lines=args.fail_under_lines,
+                           perl_statements=args.fail_under_perl)
+    for message in missed:
+        print(message, file=sys.stderr)
+    return 1 if missed else 0
 
 
 if __name__ == '__main__':
