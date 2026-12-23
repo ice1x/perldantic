@@ -90,7 +90,7 @@ impl BuildValidator for ModelFieldsValidator {
             let field_info = as_dict(value)?;
             let Value::Str(name) = key else {
                 return Err(crate::core_error::CoreError::Type(format!(
-                    "'{}' object cannot be converted to 'PyString'",
+                    "'{}' object is not an instance of 'str'",
                     key.type_name()
                 )));
             };
@@ -583,7 +583,7 @@ where
                                 Ok(Value::Str(key)) => key,
                                 Ok(other) => {
                                     return Err(crate::core_error::CoreError::Type(format!(
-                                        "'{}' object cannot be converted to 'PyString'",
+                                        "'{}' object is not an instance of 'str'",
                                         other.type_name()
                                     ))
                                     .into());

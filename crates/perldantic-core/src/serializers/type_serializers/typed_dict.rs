@@ -50,7 +50,7 @@ impl BuildSerializer for TypedDictSerializer {
         for (key, value) in fields_dict.iter() {
             let Value::Str(key) = key else {
                 return Err(CoreError::Type(format!(
-                    "'{}' object cannot be converted to 'PyString'",
+                    "'{}' object is not an instance of 'str'",
                     key.type_name()
                 )));
             };
