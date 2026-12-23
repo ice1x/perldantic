@@ -356,3 +356,207 @@ fn function_schemas_serialize_as_their_schema() {
     let s = function_schema("function-plain", None);
     assert_eq!(to_json(&s, j(r#"[1, "a"]"#)).unwrap(), r#"[1,"a"]"#);
 }
+
+/// A dict schema whose keys are ints serialized by `serialization`.
+fn int_keys(ser: Vec<(&str, Value)>) -> SchemaSerializer {
+    let Value::Dict(mut key) = j(r#"{"type": "int"}"#) else {
+        unreachable!()
+    };
+    key.insert("serialization".into(), Value::Dict(dict(ser)));
+    let schema = Value::Dict(dict(vec![
+        ("type", "dict".into()),
+        ("keys_schema", Value::Dict(key)),
+        ("values_schema", j(r#"{"type": "int"}"#)),
+    ]));
+    SchemaSerializer::new(&schema, None).unwrap()
+}
+
+fn one_to_two() -> Value {
+    let mut d = Dict::new();
+    d.insert(Value::Int(1), Value::Int(2));
+    Value::Dict(d)
+}
+
+#[test]
+fn functions_serialize_dict_keys() {
+    let plain_keys = int_keys(vec![
+        ("type", "function-plain".into()),
+        ("function", times_ten()),
+    ]);
+    assert_eq!(to_json(&plain_keys, one_to_two()).unwrap(), r#"{"10":2}"#);
+    let json_mode = SerializeOptions {
+        mode: SerMode::Json,
+        ..SerializeOptions::default()
+    };
+    assert_eq!(
+        plain_keys
+            .to_python(&one_to_two(), &json_mode)
+            .unwrap()
+            .output,
+        j(r#"{"10": 2}"#)
+    );
+
+    let prefixed = int_keys(vec![
+        ("type", "function-plain".into()),
+        (
+            "function",
+            plain("tostr", |v| Ok(Value::Str(format!("k{}", v.repr())))),
+        ),
+        ("return_schema", j(r#"{"type": "str"}"#)),
+    ]);
+    assert_eq!(to_json(&prefixed, one_to_two()).unwrap(), r#"{"k1":2}"#);
+
+    let wrapped = int_keys(vec![
+        ("type", "function-wrap".into()),
+        (
+            "function",
+            wrap("wrapk", |value, handler| {
+                match handler.serialize(value, None)? {
+                    Value::Int(i) => Ok(Value::Int(i + 1)),
+                    other => Ok(other),
+                }
+            }),
+        ),
+    ]);
+    assert_eq!(to_json(&wrapped, one_to_two()).unwrap(), r#"{"2":2}"#);
+
+    let unless_none = int_keys(vec![
+        ("type", "function-plain".into()),
+        ("function", times_ten()),
+        ("when_used", "unless-none".into()),
+    ]);
+    assert_eq!(to_json(&unless_none, one_to_two()).unwrap(), r#"{"10":2}"#);
+
+    let boom = int_keys(vec![
+        ("type", "function-plain".into()),
+        (
+            "function",
+            plain("boomk", |_| Err(HostError::Value("nope".into()))),
+        ),
+    ]);
+    assert_eq!(
+        to_json(&boom, one_to_two()).unwrap_err(),
+        SerializeError::Serialization(
+            "Error serializing to JSON: PydanticSerializationError: Error calling function `boomk`: ValueError: nope"
+                .into()
+        )
+    );
+}
+
+#[test]
+fn wrap_handlers_take_int_or_str_index_keys() {
+    let float_index = wrap("wrap_idx", |value, handler| {
+        let Value::List(items) = value else {
+            panic!("a list")
+        };
+        let out = items
+            .into_iter()
+            .map(|item| handler.serialize(item, Some(Value::Float(1.5))))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Value::List(out))
+    });
+    let s = with_serialization(
+        r#"{"type": "list", "items_schema": {"type": "int"}}"#,
+        vec![
+            ("type", "function-wrap".into()),
+            ("function", float_index),
+            ("schema", j(r#"{"type": "int"}"#)),
+        ],
+    );
+    assert_eq!(
+        to_python(&s, j("[1]")).unwrap_err(),
+        SerializeError::Serialization(
+            "Error calling function `wrap_idx`: TypeError: 'index_key' is expected to be an integer or a string, got '1.5'"
+                .into()
+        )
+    );
+
+    let by_key = wrap("wrap_key", |value, handler| {
+        let Value::Dict(items) = value else {
+            panic!("a dict")
+        };
+        let mut out = Dict::new();
+        for (k, v) in items.iter() {
+            out.insert(k.clone(), handler.serialize(v.clone(), Some(k.clone()))?);
+        }
+        Ok(Value::Dict(out))
+    });
+    let s = with_serialization(
+        r#"{"type": "dict", "keys_schema": {"type": "str"}, "values_schema": {"type": "int"}}"#,
+        vec![
+            ("type", "function-wrap".into()),
+            ("function", by_key),
+            ("schema", j(r#"{"type": "int"}"#)),
+        ],
+    );
+    let omitted = SerializeError::Serialization(
+        "Error calling function `wrap_key`: PydanticOmit: PydanticOmit()".into(),
+    );
+    for filter in [
+        SerializeOptions {
+            exclude: Some(Value::Set(vec![Value::from("b")])),
+            ..SerializeOptions::default()
+        },
+        SerializeOptions {
+            include: Some(Value::Set(vec![Value::from("b")])),
+            ..SerializeOptions::default()
+        },
+    ] {
+        assert_eq!(
+            s.to_python(&j(r#"{"a": 1, "b": 2}"#), &filter).unwrap_err(),
+            omitted,
+            "a filtered item is omitted, and the function does not catch it"
+        );
+    }
+}
+
+#[test]
+fn field_serializers_need_a_model() {
+    for (kind, info_arg) in [
+        ("function-plain", true),
+        ("function-plain", false),
+        ("function-wrap", true),
+    ] {
+        let s = with_serialization(
+            r#"{"type": "int"}"#,
+            vec![
+                ("type", kind.into()),
+                ("function", plain("fser", Ok)),
+                ("is_field_serializer", true.into()),
+                ("info_arg", info_arg.into()),
+            ],
+        );
+        let what = kind.trim_start_matches("function-");
+        assert_eq!(
+            to_python(&s, Value::Int(1)).unwrap_err(),
+            SerializeError::Serialization(format!(
+                "Error calling function `fser`: RuntimeError: Function {what} serializer expected to be run inside the context of a model field but no model was found"
+            )),
+            "{kind} info_arg={info_arg}"
+        );
+    }
+}
+
+#[test]
+fn function_schemas_need_a_function() {
+    for (function, message) in [
+        (
+            Some(Value::from("x")),
+            "`function` should be a host function, got str",
+        ),
+        (None, "`function` is required"),
+    ] {
+        let mut ser = vec![("type", Value::from("function-plain"))];
+        if let Some(f) = function {
+            ser.push(("function", f));
+        }
+        let Value::Dict(mut schema) = j(r#"{"type": "int"}"#) else {
+            unreachable!()
+        };
+        schema.insert("serialization".into(), Value::Dict(dict(ser)));
+        let err = SchemaSerializer::new(&Value::Dict(schema), None)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains(message), "{err}");
+    }
+}

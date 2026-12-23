@@ -160,5 +160,9 @@ numbers and where the time goes: [docs/BENCHMARKS.md](docs/BENCHMARKS.md); repro
   - [x] 00080 — No JSON at the boundary: a binary wire format, and validation reading Perl data in place (docs/BENCHMARKS.md)
   - [x] 00079 — Perl enum classes: declare enum members in a Perl package and validate them with the core `enum` schema (the core and the wire already carry enum members)
   - [x] 00081 — Lazy model objects, opt-in (`lazy => 1` per call, `model_config lazy => 1`, or a TypeAdapter's config): validated data stays in the core until an object is read (validation ~10x faster than Moo); not the default, since such objects hold nothing until read (Moo compatibility)
+- [ ] 00082 — Test coverage of 98% (`docs/COVERAGE.md`)
+  - [ ] 00083 — Measuring it: the Rust core under the Rust and the Perl tests together, the Perl modules with Devel::Cover, in CI
+  - [ ] 00084 — Tests for what the report shows uncovered
+  - [ ] 00085 — A CI gate below 98%
 
 MIT — see [LICENSE](LICENSE) and `NOTICE`.

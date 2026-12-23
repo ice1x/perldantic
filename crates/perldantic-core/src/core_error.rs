@@ -28,6 +28,10 @@ pub enum CoreError {
     /// A fault inside the core or at the host boundary.
     #[error("{0}")]
     Internal(String),
+    /// Upstream `RuntimeError`: the core used where it cannot work, e.g. a field serializer
+    /// called outside a model.
+    #[error("{0}")]
+    Runtime(String),
     /// An exception raised by a host function (e.g. a validator) that is not a validation
     /// failure; the host raises it again unchanged, as Python propagates it.
     #[error("{0}")]
@@ -43,6 +47,7 @@ pub enum CoreErrorKind {
     UnicodeDecode,
     Schema,
     Internal,
+    Runtime,
     Host,
 }
 
@@ -56,6 +61,7 @@ impl CoreErrorKind {
             Self::UnicodeDecode => "UnicodeDecodeError",
             Self::Schema => "SchemaError",
             Self::Internal => "InternalError",
+            Self::Runtime => "RuntimeError",
             // the host's own exception; it has no pydantic-core class
             Self::Host => "HostException",
         }
@@ -71,6 +77,7 @@ impl CoreError {
             Self::UnicodeDecode(_) => CoreErrorKind::UnicodeDecode,
             Self::Schema(_) => CoreErrorKind::Schema,
             Self::Internal(_) => CoreErrorKind::Internal,
+            Self::Runtime(_) => CoreErrorKind::Runtime,
             Self::Host(_) => CoreErrorKind::Host,
         }
     }
@@ -82,7 +89,8 @@ impl CoreError {
             | Self::Key(m)
             | Self::UnicodeDecode(m)
             | Self::Schema(m)
-            | Self::Internal(m) => m,
+            | Self::Internal(m)
+            | Self::Runtime(m) => m,
             Self::Host(exception) => exception.message(),
         }
     }

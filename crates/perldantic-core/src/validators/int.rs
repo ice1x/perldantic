@@ -17,8 +17,11 @@ use super::{BuildValidator, CombinedValidator, Validator};
 /// Read a constraint that must be (coercible to) an integer.
 fn validate_as_int(schema: &Dict, key: &str) -> CoreResult<Option<Int>> {
     match schema.get_str(key) {
-        Some(value) => match value.validate_int(false) {
-            Ok(v) => Ok(Some(v.into_inner().as_int())),
+        Some(value) => match value
+            .validate_int(false)
+            .and_then(|v| v.into_inner().as_int())
+        {
+            Ok(v) => Ok(Some(v)),
             Err(_) => Err(CoreError::Value(format!(
                 "'{key}' must be coercible to an integer"
             ))),
@@ -112,7 +115,7 @@ impl Validator for ConstrainedIntValidator {
         let either_int = input
             .validate_int(state.strict_or(self.strict))?
             .unpack(state);
-        let int_value = either_int.as_int();
+        let int_value = either_int.as_int()?;
 
         if let Some(ref multiple_of) = self.multiple_of
             && (&int_value % multiple_of != Int::Big(BigInt::from(0)))

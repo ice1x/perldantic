@@ -299,4 +299,44 @@ mod tests {
         );
         assert_eq!(outer, "outer(...)");
     }
+
+    #[test]
+    fn references_show_their_name_and_definitions_their_values() {
+        let mut builder = DefinitionsBuilder::<i32>::default();
+        let pending = builder.get_definition("A");
+        assert_eq!(format!("{pending:?}"), r#""...""#, "no name yet");
+        assert_eq!(
+            pending.get_or_init_name(|_| unreachable!()),
+            "...",
+            "nor one before the definition is added"
+        );
+        assert_eq!(
+            format!("{builder:?}"),
+            r#"DefinitionsBuilder { definitions: ["..."] }"#
+        );
+        let added = builder.add_definition("A".into(), 7).unwrap();
+        let copy = added.clone();
+        assert_eq!(copy.id(), added.id());
+        assert_eq!(copy.reference(), "A");
+        let defs = builder.finish().unwrap();
+        assert_eq!(format!("{defs:?}"), "[7]");
+        assert_eq!(added.get_or_init_name(|v| format!("int{v}")), "int7");
+        assert_eq!(format!("{pending:?}"), r#""int7""#, "the name is shared");
+        drop(defs);
+        assert_eq!(
+            added.get_or_init_name(|_| unreachable!()),
+            "...",
+            "nor once the definitions are gone"
+        );
+    }
+
+    #[test]
+    fn cloned_caches_keep_the_value_and_start_outside_recursion() {
+        let cache: RecursionSafeCache<String> = RecursionSafeCache::new();
+        assert_eq!(cache.get_or_init(|| "v".to_owned(), "..."), "v");
+        let copy = cache.clone();
+        assert_eq!(copy.get_or_init(|| unreachable!(), "..."), "v");
+        let empty: RecursionSafeCache<String> = RecursionSafeCache::new();
+        assert_eq!(empty.clone().get_or_init(|| "w".to_owned(), "..."), "w");
+    }
 }
