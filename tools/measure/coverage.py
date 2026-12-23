@@ -7,11 +7,11 @@ copies the working tree (tracked and untracked files that git does not ignore) t
 directory, so the instrumented build never mixes with a normal one, and there:
 
 1. builds with cargo-llvm-cov's instrumentation (`cargo llvm-cov show-env`) and runs
-   `cargo test --release --workspace --all-targets`;
-2. builds the distribution (`perl Makefile.PL && make`: FFI::Build runs cargo under the same
-   instrumentation) and runs the Perl tests, with Devel::Cover when it is installed;
-3. merges the profiles of both runs and reports them against the test binaries and the core
-   library the Perl tests loaded.
+   `cargo test --workspace --all-targets`;
+2. builds the distribution (`perl Makefile.PL && make`), puts the core library the test build
+   made in its place, and runs the Perl tests, with Devel::Cover when it is installed;
+3. merges the profiles of both runs and reports them against the test binaries and that
+   library.
 
 It writes `rust.txt` (per file), `rust.lcov`, `perl.txt` and `cover_db/` (Devel::Cover) and
 `summary.md` to `--out`, and prints the summary. docs/COVERAGE.md describes the targets.
@@ -32,9 +32,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 # What the report leaves out: dependencies, the standard library, and the tests themselves.
 IGNORE = r'(/\.cargo/|/rustc/|/tests/)'
-# The Perl build (FFI::Build) compiles the core in release mode; the Rust tests are built the same
-# way, so that both runs instrument the same code and their profiles merge.
-CARGO_TEST = ['cargo', 'test', '--release', '--workspace', '--all-targets']
+# A debug build: optimised builds copy small functions into every binary that calls them
+# (cross-crate inlining), each copy with its own coverage hash, and llvm-cov keeps only the first
+# copy of a function it reads, so the counts of the others would be lost.
+CARGO_TEST = ['cargo', 'test', '--workspace', '--all-targets']
 
 
 def cargo_test_binaries(messages: str) -> list[str]:

@@ -26,7 +26,7 @@ dependencies. It measures Perl only when Devel::Cover is installed. The *Coverag
 never mixes with a normal one. There it:
 
 1. builds the workspace with cargo-llvm-cov's instrumentation and runs
-   `cargo test --release --workspace --all-targets`;
+   `cargo test --workspace --all-targets` (a debug build, see below);
 2. builds the distribution and runs `prove -b -r t/` against the core library that the test build
    made, with Devel::Cover when it is installed;
 3. merges the profiles of both runs and reports them against the test binaries and that library.
@@ -44,10 +44,12 @@ It writes these files to `--out`:
 | `rust.lcov` | Rust coverage for editors and other tools |
 | `perl.txt`, `perl-html/`, `cover_db/` | Devel::Cover's reports and database |
 
-llvm-cov warns that a few hundred functions "have mismatched data". These are generic functions
-that the test binaries instantiate differently. The warning is expected. Comparing the merged
-report with the library and the test binaries reported separately showed one file
-(`validators/mod.rs`) losing 3 lines.
+The build is a debug build on purpose. An optimised build copies small functions into every
+binary that calls them (cross-crate inlining), and each copy gets its own coverage hash. llvm-cov
+reads one copy of each function, the first it meets, so the counts the other binaries made were
+lost: with `--release`, llvm-cov warned that 268 functions "have mismatched data", and
+`ValidationError::error_count`, which a Rust test calls, showed as never run. The debug build
+leaves about a dozen such functions (generic ones the binaries instantiate differently).
 
 ## What the report leaves out
 
