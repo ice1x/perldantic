@@ -93,7 +93,7 @@ fn destructure_function_schema(ser_schema: &Dict) -> CoreResult<(bool, bool, Fun
                 other.type_name()
             )));
         }
-        None => return Err(CoreError::Schema("`function` is required".into())),
+        None => return Err(CoreError::Key("function".into())),
     };
     let is_field_serializer = ser_schema.get_as("is_field_serializer")?.unwrap_or(false);
     let info_arg = ser_schema.get_as("info_arg")?.unwrap_or(false);
