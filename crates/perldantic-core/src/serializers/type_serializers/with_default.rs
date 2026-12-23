@@ -70,6 +70,6 @@ impl TypeSerializer for WithDefaultSerializer {
     }
 
     fn get_default(&self) -> CoreResult<Option<Value>> {
-        Ok(self.default.default_value())
+        self.default.serialization_default()
     }
 }

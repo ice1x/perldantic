@@ -1,15 +1,15 @@
 //! `default` schema. Port of upstream `validators/with_default.rs`.
 //!
-//! `default_factory` needs host callbacks, which do not exist yet; such schemas are rejected
-//! while building. Defaults are plain values, so they are always copied, which is what upstream
-//! does for unhashable (mutable) defaults.
+//! Defaults are plain values, so they are always copied, which is what upstream does for
+//! unhashable (mutable) defaults. A `default_factory` is a host function.
 
 use std::sync::Arc;
 
 use crate::build_tools::{SchemaDict, schema_err, schema_or_config_same};
-use crate::core_error::CoreResult;
+use crate::core_error::{CoreError, CoreResult};
 use crate::definitions::DefinitionsBuilder;
-use crate::errors::{LocItem, ValError, ValResult};
+use crate::errors::{ErrorTypeDefaults, LocItem, ValError, ValLineError, ValResult};
+use crate::host::{Function, HostCall};
 use crate::input::Input;
 use crate::value::{Dict, Value};
 
@@ -20,6 +20,8 @@ use super::{BuildValidator, CombinedValidator, Validator, build_validator};
 pub enum DefaultType {
     None,
     Default(Value),
+    /// A host function making the default; with `true`, it takes the data validated so far.
+    DefaultFactory(Function, bool),
 }
 
 impl DefaultType {
@@ -32,17 +34,70 @@ impl DefaultType {
                 schema_err!("'default' and 'default_factory' cannot be used together")
             }
             (Some(default), None) => Ok(Self::Default(default)),
-            (None, Some(_)) => schema_err!(
-                "`default_factory` is not supported yet: host callbacks are not implemented"
-            ),
+            // upstream takes any object and fails when calling it; the port refuses it here
+            (None, Some(Value::Function(factory))) => Ok(Self::DefaultFactory(
+                factory,
+                schema
+                    .get_as("default_factory_takes_data")?
+                    .unwrap_or(false),
+            )),
+            (None, Some(other)) => Err(CoreError::Type(format!(
+                "'{}' object is not callable",
+                other.type_name()
+            ))),
             (None, None) => Ok(Self::None),
         }
     }
 
-    pub fn default_value(&self) -> Option<Value> {
+    /// The default for validation. A factory that takes data gets what `state` has validated
+    /// so far (`()` outside typed dicts and models, as upstream), and is not called once a
+    /// field has failed. What a factory raises is raised.
+    pub fn default_value(&self, state: &ValidationState<'_>) -> ValResult<Option<Value>> {
         match self {
-            Self::Default(default) => Some(default.clone()),
-            Self::None => None,
+            Self::None => Ok(None),
+            Self::Default(default) => Ok(Some(default.clone())),
+            Self::DefaultFactory(factory, takes_data) => {
+                let args = if *takes_data {
+                    if state.has_field_error {
+                        // upstream's input is `PydanticUndefined`, which the port lacks
+                        return Err(ValError::LineErrors(vec![ValLineError::new(
+                            ErrorTypeDefaults::DefaultFactoryNotCalled,
+                            &Value::None,
+                        )]));
+                    }
+                    vec![
+                        state
+                            .data
+                            .clone()
+                            .map_or(Value::Tuple(Vec::new()), Value::Dict),
+                    ]
+                } else {
+                    Vec::new()
+                };
+                factory
+                    .call(HostCall::Call {
+                        args,
+                        kwargs: Dict::new(),
+                    })
+                    .map(Some)
+                    .map_err(crate::host::HostError::into_call_error)
+            }
+        }
+    }
+
+    /// The default serializers compare with for `exclude_defaults`: a factory is called, unless
+    /// it takes data (upstream has none to give it there).
+    pub fn serialization_default(&self) -> CoreResult<Option<Value>> {
+        match self {
+            Self::None | Self::DefaultFactory(_, true) => Ok(None),
+            Self::Default(default) => Ok(Some(default.clone())),
+            Self::DefaultFactory(factory, false) => factory
+                .call(HostCall::Call {
+                    args: Vec::new(),
+                    kwargs: Dict::new(),
+                })
+                .map(Some)
+                .map_err(crate::host::HostError::into_core_error),
         }
     }
 }
@@ -133,24 +188,17 @@ impl Validator for WithDefaultValidator {
         outer_loc: Option<impl Into<LocItem>>,
         state: &mut ValidationState<'_>,
     ) -> ValResult<Option<Value>> {
-        match self.default.default_value() {
-            Some(dft) => {
-                if self.validate_default {
-                    match self.validate_default_value(&dft, state) {
-                        Ok(v) => Ok(Some(v)),
-                        Err(e) => {
-                            if let Some(outer_loc) = outer_loc {
-                                Err(e.with_outer_location(outer_loc))
-                            } else {
-                                Err(e)
-                            }
-                        }
-                    }
-                } else {
-                    Ok(Some(dft))
-                }
-            }
-            None => Ok(None),
+        let outer_loc: Option<LocItem> = outer_loc.map(Into::into);
+        let located = |e: ValError| match &outer_loc {
+            Some(loc) => e.with_outer_location(loc.clone()),
+            None => e,
+        };
+        match self.default.default_value(state).map_err(located)? {
+            Some(dft) if self.validate_default => self
+                .validate_default_value(&dft, state)
+                .map(Some)
+                .map_err(located),
+            dft => Ok(dft),
         }
     }
 
