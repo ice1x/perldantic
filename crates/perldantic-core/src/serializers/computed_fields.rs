@@ -9,11 +9,12 @@ use std::sync::Arc;
 use crate::build_tools::{SchemaDict, schema_err};
 use crate::core_error::{CoreError, CoreResult};
 use crate::definitions::DefinitionsBuilder;
-use crate::host::{Function, HostCall, HostError};
+use crate::host::{Function, HostCall};
 use crate::value::{Dict, Value};
 
 use super::errors::{SerResult, SerializeError};
 use super::extra::SerializationState;
+use super::fields::{exclude_if, exclude_if_function, raised};
 use super::filter::SchemaFilter;
 use super::shared::{BuildSerializer, CombinedSerializer};
 
@@ -27,6 +28,8 @@ struct ComputedField {
     alias: String,
     serialize_by_alias: Option<bool>,
     function: Function,
+    /// `serialization_exclude_if`, called with the computed value.
+    exclude_if: Option<Function>,
 }
 
 impl ComputedFields {
@@ -73,7 +76,9 @@ impl ComputedFields {
                 continue;
             };
             let value = field.value(model)?;
-            if state.extra.exclude_none && matches!(value, Value::None) {
+            if (state.extra.exclude_none && matches!(value, Value::None))
+                || exclude_if(field.exclude_if.as_ref(), &value)?
+            {
                 continue;
             }
             let state = &mut state.scoped_set_field_name(Some(field.property_name.clone()));
@@ -113,14 +118,7 @@ impl ComputedField {
                 );
             }
         };
-        if schema
-            .get_str("serialization_exclude_if")
-            .is_some_and(|v| !matches!(v, Value::None))
-        {
-            return schema_err!(
-                "Computed field `{property_name}`: `serialization_exclude_if` is not supported yet"
-            );
-        }
+        let exclude_if = exclude_if_function(schema)?;
         let alias = schema
             .get_as("alias")?
             .unwrap_or_else(|| property_name.clone());
@@ -130,6 +128,7 @@ impl ComputedField {
             alias,
             serialize_by_alias,
             function,
+            exclude_if,
         })
     }
 
@@ -141,14 +140,6 @@ impl ComputedField {
                 model: model.clone(),
                 name: self.property_name.clone(),
             })
-            .map_err(|e| match e {
-                HostError::Serialization(e) => e,
-                HostError::Core(e) => SerializeError::Core(e),
-                HostError::Other(exception) => SerializeError::Core(CoreError::Host(exception)),
-                other => SerializeError::Serialization(format!(
-                    "Error calling function `{}`: {other}",
-                    self.function.name()
-                )),
-            })
+            .map_err(|e| raised(e, self.function.name()))
     }
 }

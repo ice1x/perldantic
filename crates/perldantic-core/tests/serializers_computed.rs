@@ -257,24 +257,20 @@ fn computed_field_schemas_that_fail() {
         build(vec![Value::Int(1)]).ends_with("computed fields should be dicts"),
         "a computed field is a dict"
     );
-    let error = build(vec![computed(
-        "x",
-        area(),
-        &[("serialization_exclude_if", area())],
-    )]);
-    assert!(
-        error.ends_with("Computed field `x`: `serialization_exclude_if` is not supported yet"),
-        "{error}"
-    );
 }
 
 #[test]
 fn getter_errors_are_reported_by_their_kind() {
     let cases = [
+        // raised unchanged, as pydantic-core raises what the property raises
         (
             HostError::Value("bad".into()),
+            SerializeError::Core(CoreError::Value("bad".into())),
+        ),
+        (
+            HostError::Assertion("no".into()),
             SerializeError::Serialization(
-                "Error calling function `getter`: ValueError: bad".into(),
+                "Error calling function `getter`: AssertionError: no".into(),
             ),
         ),
         (
