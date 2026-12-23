@@ -8,6 +8,7 @@ use FFI::Platypus::Buffer qw(scalar_to_buffer);
 use Scalar::Util qw(blessed);
 
 use Perldantic::Error;
+use Perldantic::GetJsonSchemaHandler;
 use Perldantic::Info;
 use Perldantic::Wire;
 
@@ -51,6 +52,9 @@ $ffi->attach([pd_set_host_callback => '_set_host_callback'] => ['pd_host_callbac
 $ffi->attach([pd_host_reply => '_host_reply'] => ['opaque', 'string'] => 'void');
 $ffi->attach([pd_validator_handler_call => '_validator_handler_call'] => ['opaque', 'string', 'string'] => 'opaque');
 $ffi->attach([pd_serializer_handler_call => '_serializer_handler_call'] => ['opaque', 'string', 'string'] => 'opaque');
+$ffi->attach([pd_json_schema_handler_call => '_json_schema_handler_call'] => ['opaque', 'string'] => 'opaque');
+$ffi->attach(
+    [pd_json_schema_handler_resolve_ref => '_json_schema_handler_resolve_ref'] => ['opaque', 'string'] => 'opaque');
 
 # Options the core takes as booleans; Perl callers pass any truth value.
 my %FLAG = map { $_ => 1 } qw(
@@ -164,6 +168,20 @@ sub _handler ($call, $address, $alive) {
     };
 }
 
+# The handler of a JSON Schema function, for the duration of its call.
+sub _json_schema_handler ($address, $mode, $alive) {
+    my $run = sub ($call, $value) {
+        Perldantic::UsageError->throw(message => 'A handler can only be called while its function runs')
+            if !$$alive;
+        return _unwrap(_envelope($call->($address, Perldantic::Wire::encode($value))))->{ok};
+    };
+    return Perldantic::GetJsonSchemaHandler->_new(
+        mode     => $mode,
+        generate => sub ($schema) { $run->(\&_json_schema_handler_call, $schema) },
+        resolve  => sub ($json_schema) { $run->(\&_json_schema_handler_resolve_ref, $json_schema) },
+    );
+}
+
 sub _info ($class, $info) {
     return () if !defined $info;
     return $class->new(%$info);
@@ -194,15 +212,22 @@ sub _host_call ($id, $json) {
         @args = ((defined $call->{model} ? $call->{model} : ()), $call->{value},
             _handler(\&_serializer_handler_call, $call->{handler}, \$alive),
             _info('Perldantic::SerializationInfo', $call->{info}));
+    } elsif ($kind eq 'json_schema') {
+        @args = ($call->{schema}, _json_schema_handler($call->{handler}, $call->{mode}, \$alive));
+    } elsif ($kind eq 'json_schema_extra') {
+        # the function changes the schema in place, as in pydantic
+        @args = ($call->{json_schema}, (defined $call->{class} ? $call->{class} : ()));
     } else {
         Perldantic::InternalError->throw(message => "Unknown call `$kind` from the core");
     }
     my $result = eval { $function->(@args) };
     my $error = $@;
     $alive = 0;
-    # what a called function raises is no validation failure: it reaches the caller as it is
-    return _passed_through($error) if $error && $kind eq 'call';
+    # what a called function or a JSON Schema function raises is no validation failure: it
+    # reaches the caller as it is
+    return _passed_through($error) if $error && ($kind eq 'call' || $kind =~ /\Ajson_schema/);
     die $error if $error;
+    $result = $args[0] if $kind eq 'json_schema_extra';
     return '{"ok":' . Perldantic::Wire::encode($result) . '}';
 }
 
@@ -321,7 +346,10 @@ sub _compile ($new, $schema, $config) {
 }
 
 sub json_schema ($schema, $config = undef, $options = undef) {
-    my $result = _unwrap(_envelope(_json_schema(Perldantic::Wire::encode($schema), _optional($config), _options($options))));
+    # functions in the schema may run, and their exceptions come back
+    my $result = _enter(sub {
+        _unwrap(_envelope(_json_schema(Perldantic::Wire::encode($schema), _optional($config), _options($options))));
+    });
     Carp::carp($_) for @{$result->{warnings} // []};
     return $result->{ok};
 }
@@ -498,7 +526,14 @@ get the model first;
 =item * the C<function> of a C<call> schema gets the arguments its C<arguments_schema>
 validated: the positional ones, then the named ones as C<< name => value >> pairs. It is called
 in scalar context, and whatever it raises reaches the caller unchanged, validation errors
-included.
+included;
+
+=item * C<json_schema> runs the C<pydantic_js_functions> and C<pydantic_js_annotation_functions>
+in a schema's C<metadata>: C<($core_schema, $handler)>, returning the JSON Schema (see
+L<Perldantic::GetJsonSchemaHandler>), and a C<pydantic_js_extra> code reference, or a
+C<json_schema_extra> one in a C<model> schema's config: C<($json_schema)>, plus the class name
+for the config's, which changes the JSON Schema in place. What these raise reaches the caller
+unchanged.
 
 =back
 
