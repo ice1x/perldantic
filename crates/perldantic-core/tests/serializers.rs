@@ -259,3 +259,29 @@ fn schema_errors() {
         "'utf-8' codec can't decode byte 0xff in position 0: invalid utf-8"
     );
 }
+
+/// A union choice that refers to a definition is retried with a lax check, as pydantic-core
+/// 2.49 does it.
+#[test]
+fn union_choices_through_definitions() {
+    let s = serializer(
+        r#"{"type": "definitions",
+            "schema": {"type": "union", "choices": [
+                {"type": "definition-ref", "schema_ref": "i"}, {"type": "str"}]},
+            "definitions": [{"type": "int", "ref": "i"}]}"#,
+    );
+    assert_eq!(
+        s.to_python(&Value::Bool(true), &opts()).unwrap().output,
+        Value::Bool(true),
+        "a bool passes the int choice's lax check"
+    );
+    let out = s.to_python(&Value::Float(1.5), &opts()).unwrap();
+    assert_eq!(out.output, Value::Float(1.5));
+    assert_eq!(
+        out.warning.as_deref(),
+        Some(
+            "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `int` - serialized value may not be as expected [input_value=1.5, input_type=float])\n  PydanticSerializationUnexpectedValue(Expected `str` - serialized value may not be as expected [input_value=1.5, input_type=float])"
+        )
+    );
+    assert!(format!("{s:?}").contains("DefinitionRefSerializer"));
+}
