@@ -2,8 +2,8 @@
 //! Expectations come from pydantic-core 2.49.0.
 
 use perldantic_core::{
-    JsonOptions, SchemaSerializer, SerMode, SerializeError, SerializeOptions, Serialized, Value,
-    WarningsMode,
+    Dict, JsonOptions, SchemaSerializer, SerMode, SerializeError, SerializeOptions, Serialized,
+    Value, WarningsMode,
 };
 
 fn j(json: &str) -> Value {
@@ -258,6 +258,75 @@ fn schema_errors() {
         err.to_string(),
         "'utf-8' codec can't decode byte 0xff in position 0: invalid utf-8"
     );
+}
+
+/// A `kind` schema whose serialization filters by `key` = `filter`.
+fn filtered(kind: &str, key: &str, filter: Value) -> Value {
+    let base = if kind == "list" {
+        r#"{"type": "list", "items_schema": {"type": "int"}}"#
+    } else {
+        r#"{"type": "dict", "keys_schema": {"type": "str"}, "values_schema": {"type": "int"}}"#
+    };
+    let Value::Dict(mut schema) = j(base) else {
+        unreachable!()
+    };
+    let mut ser = Dict::new();
+    ser.insert(
+        Value::from("type"),
+        Value::from(if kind == "list" {
+            "include-exclude-sequence"
+        } else {
+            "include-exclude-dict"
+        }),
+    );
+    ser.insert(Value::from(key), filter);
+    schema.insert(Value::from("serialization"), Value::Dict(ser));
+    Value::Dict(schema)
+}
+
+/// `include-exclude-sequence` / `-dict` serialization schemas; messages from pydantic-core 2.49.
+#[test]
+fn filters_in_the_schema() {
+    let excluded = SchemaSerializer::new(
+        &filtered("list", "exclude", Value::Set(vec![Value::Int(1)])),
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        excluded.to_python(&j("[1, 2, 3]"), &opts()).unwrap().output,
+        j("[1, 3]")
+    );
+    for (kind, key, filter, message) in [
+        (
+            "list",
+            "include",
+            Value::Set(vec![Value::Int(-1)]),
+            "Error building `list` serializer:\n  OverflowError: can't convert negative int to unsigned",
+        ),
+        (
+            "list",
+            "include",
+            Value::Set(vec![Value::from("a")]),
+            "Error building `list` serializer:\n  TypeError: 'str' object cannot be interpreted as an integer",
+        ),
+        (
+            "list",
+            "exclude",
+            Value::List(vec![Value::Int(1)]),
+            "Error building `list` serializer:\n  TypeError: 'list' object is not an instance of 'set'",
+        ),
+        (
+            "dict",
+            "exclude",
+            Value::List(vec![Value::from("a")]),
+            "Error building `dict` serializer:\n  TypeError: 'list' object is not an instance of 'set'",
+        ),
+    ] {
+        let Err(e) = SchemaSerializer::new(&filtered(kind, key, filter), None) else {
+            panic!("expected a schema error")
+        };
+        assert_eq!(e.to_string(), message);
+    }
 }
 
 /// The message of a failed serialization, with the kind of a core error.
