@@ -5,6 +5,8 @@ use Test2::V0;
 # result strings) is checked through the process size over many calls.
 
 BEGIN {
+    # Devel::Cover allocates as it counts, which reads as leaks (docs/COVERAGE.md)
+    skip_all('Devel::Cover is measuring') if $INC{'Devel/Cover.pm'};
     eval { require Test::LeakTrace; Test::LeakTrace->import('no_leaks_ok'); 1 }
         or skip_all('Test::LeakTrace is not installed');
 }
