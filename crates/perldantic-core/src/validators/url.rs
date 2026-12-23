@@ -10,7 +10,7 @@ use std::sync::Arc;
 use url::{ParseError, SyntaxViolation};
 
 use crate::build_tools::{SchemaDict, is_strict, schema_err, schema_or_config};
-use crate::core_error::CoreResult;
+use crate::core_error::{CoreError, CoreResult};
 use crate::definitions::DefinitionsBuilder;
 use crate::errors::{ErrorType, ErrorTypeDefaults, ValError, ValResult};
 use crate::input::Input;
@@ -44,7 +44,11 @@ impl UrlConstraints {
         let default_port = match default_port.map(u16::try_from) {
             None => None,
             Some(Ok(port)) => Some(port),
-            Some(Err(_)) => return schema_err!("'default_port' must be a valid port number"),
+            Some(Err(_)) => {
+                return Err(CoreError::Overflow(
+                    "out of range integral type conversion attempted".into(),
+                ));
+            }
         };
         Ok(Self {
             strict: is_strict(schema, config)?,
@@ -470,7 +474,10 @@ fn get_allowed_schemes(schema: &Dict, name: &'static str) -> CoreResult<(Allowed
     let mut repr_args = Vec::new();
     for item in &list {
         let Value::Str(scheme) = item else {
-            return schema_err!("`allowed_schemes` must be a list of strings");
+            return Err(CoreError::Type(match item {
+                Value::None => "'None' is not an instance of 'str'".to_owned(),
+                other => format!("'{}' object is not an instance of 'str'", other.type_name()),
+            }));
         };
         repr_args.push(item.repr());
         expected.insert(scheme.clone());
