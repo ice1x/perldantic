@@ -107,7 +107,12 @@ impl BuildValidator for ArgumentsValidator {
             let schema: Dict = arg.get_as_req("schema")?;
             let validator = match build_validator(&schema, config, definitions) {
                 Ok(v) => v,
-                Err(err) => return schema_err!("Parameter '{name}':\n  {err}"),
+                Err(err) => {
+                    return schema_err!(
+                        "Parameter '{name}':\n  {}: {err}",
+                        err.kind().python_name()
+                    );
+                }
             };
 
             let has_default = match validator.as_ref() {
