@@ -12,6 +12,9 @@ The target is 98% for both. The XS encoder (`Perldantic.xs`) is not measured.
 The first measurement (December 2026) gave 88.5% of Rust lines (85.9% of functions) and 95.2% of
 Perl statements (85.6% of branches, 95.3% of subroutines).
 
+After the tests for its gaps (December 2026) it gave 98.0% of Rust lines (96.9% of functions)
+and 99.3% of Perl statements, and CI has required 98% of both since.
+
 ## Measuring
 
 ```sh
