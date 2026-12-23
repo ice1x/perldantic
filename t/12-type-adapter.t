@@ -113,4 +113,15 @@ subtest 'usage errors' => sub {
     }
 };
 
+package Test::NoWire { sub new { bless {}, shift } sub _perldantic_wire { die "cannot\n" } }
+
+subtest 'values that cannot be sent to the core' => sub {
+    my $any = Perldantic::TypeAdapter->new(Any);
+    for my $call (qw(validate check)) {
+        my $e = dies { $any->$call(Test::NoWire->new) };
+        isa_ok $e, ['Perldantic::InternalError'], $call;
+        like $e->message, qr/\ACannot encode a value for the core: cannot/;
+    }
+};
+
 done_testing;

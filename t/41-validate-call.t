@@ -115,6 +115,9 @@ subtest 'usage' => sub {
     my $e = dies { validate_call('Vc::Math::nope', positional => [Int]) };
     isa_ok $e, ['Perldantic::UsageError'];
     like $e->message, qr/validate_call: Vc::Math::nope is not a sub/;
+    $e = dies { validate_call([], positional => [Int]) };
+    isa_ok $e, ['Perldantic::UsageError'];
+    is $e->message, 'validate_call takes a sub name or a code reference';
     $e = dies { validate_call(sub {1}, positional => [Int], bogus => 1) };
     like $e->message, qr/validate_call: unknown option 'bogus'/;
     $e = dies { validate_call(sub {1}, positional => ['nope nope']) };
