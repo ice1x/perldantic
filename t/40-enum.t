@@ -40,6 +40,35 @@ package En::Shirt {
 
 package main;
 
+package En::Priority {
+    use Perldantic::Enum LOW => 'low', HIGH => 'high';
+    our @ASKED;
+    # a bug tracker accepting priorities in any case and the old name "urgent"
+    sub _missing_ ($class, $value) {
+        push @ASKED, $value;
+        die "no priority\n" if $value eq 'boom';
+        return 'nope' if $value eq 'bad';
+        return lc $value eq 'urgent' ? $class->HIGH : $class->from_value(lc $value);
+    }
+}
+
+subtest '_missing_' => sub {
+    my $priority = Perldantic::TypeAdapter->new('En::Priority');
+    is refaddr($priority->validate('high')), refaddr(En::Priority->HIGH), 'values match first';
+    is \@En::Priority::ASKED, [], 'without asking _missing_';
+    is refaddr($priority->validate('LOW')), refaddr(En::Priority->LOW);
+    is refaddr($priority->validate('urgent')), refaddr(En::Priority->HIGH);
+    is refaddr($priority->validate_json('"Urgent"')), refaddr(En::Priority->HIGH), 'JSON input too';
+    for my $value (qw(none boom)) {
+        my $e = dies { $priority->validate($value) };
+        isa_ok $e, 'Perldantic::ValidationError';
+        is $e->errors->[0]{type}, 'enum', "$value: no member";
+    }
+    my $e = dies { $priority->validate('bad') };
+    isa_ok $e, 'Perldantic::UsageError';
+    is $e->message, q{error in En::Priority._missing_: returned 'nope' instead of None or a valid member};
+};
+
 subtest 'members' => sub {
     my $red = En::Color->RED;
     isa_ok $red, ['En::Color', 'Perldantic::Enum'];
