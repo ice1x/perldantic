@@ -298,6 +298,20 @@ char *pd_validator_handler_call(void *handler, const char *input, const char *ou
 // As for [`pd_validator_handler_call`], with a `serialize_wrap` call's handler.
 char *pd_serializer_handler_call(void *handler, const char *value, const char *index_key);
 
+// Generate the JSON Schema of the core schema `schema` with a JSON Schema function's
+// `handler` (from a `json_schema` call), with the functions the calling one wraps.
+//
+// # Safety
+// As for [`pd_validator_handler_call`], with a `json_schema` call's handler.
+char *pd_json_schema_handler_call(void *handler, const char *schema);
+
+// The definition the JSON Schema `json_schema` refers to with `$ref` (or `json_schema` itself
+// when it is no reference), with a JSON Schema function's `handler`.
+//
+// # Safety
+// As for [`pd_validator_handler_call`], with a `json_schema` call's handler.
+char *pd_json_schema_handler_resolve_ref(void *handler, const char *json_schema);
+
 #ifdef __cplusplus
 }  // extern "C"
 #endif  // __cplusplus

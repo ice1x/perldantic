@@ -672,6 +672,12 @@ sub _model_schema ($class, $visit, $for_json_schema) {
     for my $validator (map { @{_meta($_)->{model_validators}} } reverse _lineage($class)) {
         $schema = _model_validator_schema($class, $validator, $schema);
     }
+    # pydantic's hook for the model's JSON Schema (Perldantic::GetJsonSchemaHandler)
+    if ($for_json_schema && (my $hook = $class->can('__get_pydantic_json_schema__'))) {
+        my $function = Sub::Util::set_subname("${class}::__get_pydantic_json_schema__",
+            sub ($core_schema, $handler) { $class->$hook($core_schema, $handler) });
+        $schema = {%$schema, metadata => {%{$schema->{metadata} // {}}, pydantic_js_functions => [$function]}};
+    }
     # the reference names the outermost schema, which the model's validators wrap
     return {%$schema, ref => _ref($class)};
 }
@@ -1140,6 +1146,12 @@ C<indent> and C<ensure_ascii>. Fields absent from the object are left out.
 
 Class method: the JSON Schema, as Perl data. Options: C<mode>, C<by_alias>, C<ref_template>,
 C<union_format>. Nested models are C<$defs> named after the last component of their package.
+
+Two hooks change it, as in pydantic: C<json_schema_extra> in C<model_config>, a hash of keys to
+add or a function C<($json_schema, $class)> that changes the hash it gets; and a class method
+C<__get_pydantic_json_schema__($class, $core_schema, $handler)> that returns the class's JSON
+Schema, usually what C<< $handler->($core_schema) >> gives with changes (see
+L<Perldantic::GetJsonSchemaHandler>). Both apply wherever the model appears.
 
 =head2 model_copy(update => \%fields, deep => $bool)
 

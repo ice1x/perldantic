@@ -15,7 +15,12 @@
 //! - `{"call": "serialize_wrap", "value", "model", "handler", "info"}`, with
 //!   [`pd_serializer_handler_call`];
 //! - `{"call": "call", "args", "kwargs"}` (the function of a `call` schema, with its validated
-//!   positional arguments as a list and keyword arguments as a dict).
+//!   positional arguments as a list and keyword arguments as a dict);
+//! - `{"call": "json_schema", "schema", "handler", "mode"}` (a JSON Schema function of a
+//!   schema's metadata), with [`pd_json_schema_handler_call`] and
+//!   [`pd_json_schema_handler_resolve_ref`];
+//! - `{"call": "json_schema_extra", "json_schema", "class"}` (a `json_schema_extra` function;
+//!   `class` is the model's, or `null`), which replies with the changed schema or `null`.
 //!
 //! `info` is `null` for functions that take none. The reply is `{"ok": value}` or
 //! `{"error": {"kind", ...}}`, `kind` being what the function raised: `value` or `assertion`
@@ -30,8 +35,9 @@ use std::sync::RwLock;
 
 use perldantic_core::{
     CoreError, Dict, ErrorType, HostCall, HostError, HostException, HostFunction, InputType,
-    LocItem, SerializationInfo, SerializeError, SerializerHandler, UnexpectedValue, ValLineError,
-    ValidationError, ValidationInfo, ValidatorHandler, Value,
+    JsonSchemaError, JsonSchemaHandler, JsonSchemaMode, LocItem, SerializationInfo, SerializeError,
+    SerializerHandler, UnexpectedValue, ValLineError, ValidationError, ValidationInfo,
+    ValidatorHandler, Value,
 };
 
 use crate::wire;
@@ -172,6 +178,30 @@ impl HostFunction for FfiFunction {
                 out.push_str(&wire::encode(&Value::List(args)));
                 out.push_str(",\"kwargs\":");
                 out.push_str(&wire::encode(&Value::Dict(kwargs)));
+                out.push('}');
+                self.invoke(&out)
+            }
+            HostCall::JsonSchema {
+                schema,
+                handler,
+                mode,
+            } => {
+                let mut handler: &mut dyn JsonSchemaHandler = handler;
+                out.push_str("{\"call\":\"json_schema\",\"schema\":");
+                out.push_str(&wire::encode(&schema));
+                push_handler((&raw mut handler).cast(), &mut out);
+                out.push_str(",\"mode\":");
+                out.push_str(match mode {
+                    JsonSchemaMode::Validation => "\"validation\"",
+                    JsonSchemaMode::Serialization => "\"serialization\"",
+                });
+                out.push('}');
+                self.invoke(&out)
+            }
+            HostCall::JsonSchemaExtra { json_schema, class } => {
+                out.push_str("{\"call\":\"json_schema_extra\",\"json_schema\":");
+                out.push_str(&wire::encode(&Value::Dict(json_schema)));
+                push_optional("class", class.map(Value::Str).as_ref(), &mut out);
                 out.push('}');
                 self.invoke(&out)
             }
@@ -439,6 +469,71 @@ pub unsafe extern "C" fn pd_serializer_handler_call(
             .ok_or_else(|| crate::internal_error("`handler` is a null pointer"))?;
         Ok(handler_envelope(handler.serialize(value, index_key)))
     }))
+}
+
+/// A JSON Schema generation error as an envelope: core errors keep their kind (and a host
+/// exception its id), other errors are named by pydantic's exception class.
+pub(crate) fn json_schema_error(error: &JsonSchemaError) -> String {
+    match error {
+        JsonSchemaError::Core(error) => crate::core_error(error),
+        error => crate::error_envelope(error.python_name(), &error.to_string()),
+    }
+}
+
+/// Run a JSON Schema handler (from a `json_schema` call that has not returned yet).
+///
+/// # Safety
+/// As for [`pd_validator_handler_call`], with a `json_schema` call's handler.
+unsafe fn json_schema_handler(
+    handler: *mut c_void,
+    value: *const c_char,
+    name: &str,
+    run: impl FnOnce(&mut dyn JsonSchemaHandler, Value) -> Result<Value, JsonSchemaError>,
+) -> *mut c_char {
+    crate::into_c(crate::guard(|| {
+        // SAFETY: guaranteed by the caller.
+        let value = unsafe { crate::value_arg(value, name) }?;
+        let handler = handler.cast::<&mut dyn JsonSchemaHandler>();
+        // SAFETY: guaranteed by the caller: the reference `call` handed out is still alive.
+        let handler = unsafe { handler.as_mut() }
+            .ok_or_else(|| crate::internal_error("`handler` is a null pointer"))?;
+        Ok(match run(&mut **handler, value) {
+            Ok(value) => crate::ok_envelope(&wire::encode(&value)),
+            Err(error) => json_schema_error(&error),
+        })
+    }))
+}
+
+/// Generate the JSON Schema of the core schema `schema` with a JSON Schema function's
+/// `handler` (from a `json_schema` call), with the functions the calling one wraps.
+///
+/// # Safety
+/// As for [`pd_validator_handler_call`], with a `json_schema` call's handler.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pd_json_schema_handler_call(
+    handler: *mut c_void,
+    schema: *const c_char,
+) -> *mut c_char {
+    // SAFETY: guaranteed by the caller.
+    unsafe { json_schema_handler(handler, schema, "schema", |h, schema| h.generate(schema)) }
+}
+
+/// The definition the JSON Schema `json_schema` refers to with `$ref` (or `json_schema` itself
+/// when it is no reference), with a JSON Schema function's `handler`.
+///
+/// # Safety
+/// As for [`pd_validator_handler_call`], with a `json_schema` call's handler.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pd_json_schema_handler_resolve_ref(
+    handler: *mut c_void,
+    json_schema: *const c_char,
+) -> *mut c_char {
+    // SAFETY: guaranteed by the caller.
+    unsafe {
+        json_schema_handler(handler, json_schema, "json_schema", |h, json_schema| {
+            h.resolve_ref_schema(json_schema)
+        })
+    }
 }
 
 #[cfg(test)]

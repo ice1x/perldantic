@@ -20,6 +20,10 @@ Revision history for Perldantic
       coercion (validation's conversion: hashes become model objects), and implements the
       Type::API protocol (check, get_message, has_coercion, coerce) that Type::Tiny's
       to_TypeTiny, and so Moose, understands.
+    - JSON Schema hooks: a model class's __get_pydantic_json_schema__ method (with
+      Perldantic::GetJsonSchemaHandler), `json_schema_extra` functions in model_config, and
+      pydantic_js_functions / pydantic_js_annotation_functions / a callable
+      pydantic_js_extra in core schemas (Perldantic::FFI).
 
 0.01  2026-09-24
     - First release: pydantic's data validation for Perl, on a Python-free Rust port of
