@@ -89,3 +89,23 @@ def test_partial_json(kind, text, partial):
         v.validate_json(text, allow_partial=partial)
     except Exception:
         pass
+
+
+VARIADIC = {
+    'head': {'type': 'tuple', 'items_schema': [{'type': 'int'}, {'type': 'int'}], 'variadic_item_index': 1},
+    'tail': {
+        'type': 'tuple', 'items_schema': [{'type': 'int'}, {'type': 'int'}, {'type': 'str'}], 'variadic_item_index': 1,
+    },
+}
+
+
+@pytest.mark.parametrize('name', sorted(VARIADIC))
+@pytest.mark.parametrize('fail_fast', [False, True])
+@pytest.mark.parametrize('value', [('x', 'y', 'z'), (1, 'y', 'z'), (1, 'y', 'z', 'w'), (1, 2, 'q', 3, 'w'),
+                                   (1, 2, 3, 4, 5), (1, 'w')], ids=repr)
+def test_variadic_tuple_errors(name, fail_fast, value):
+    v = SchemaValidator({**VARIADIC[name], 'fail_fast': fail_fast})
+    try:
+        v.validate_python(value)
+    except Exception:
+        pass
