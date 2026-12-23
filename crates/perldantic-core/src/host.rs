@@ -273,17 +273,22 @@ impl HostError {
     /// error handling, so the exception reaches the caller as it is, not as a validation error.
     pub(crate) fn into_call_error(self) -> ValError {
         match self {
-            Self::Value(message) | Self::Assertion(message) => {
-                ValError::InternalErr(CoreError::Value(message))
-            }
             Self::Validation(error) => ValError::LineErrors(error.into_line_errors()),
             Self::Omit => ValError::Omit,
             Self::UseDefault => ValError::UseDefault,
-            Self::Core(error) => ValError::InternalErr(error),
-            Self::Other(exception) => ValError::InternalErr(CoreError::Host(exception)),
-            other @ (Self::Custom { .. } | Self::Known(_) | Self::Serialization(_)) => {
-                ValError::InternalErr(CoreError::Value(other.to_string()))
-            }
+            other => ValError::InternalErr(other.into_core_error()),
+        }
+    }
+
+    /// What a host function called outside validation raised, as the core raises it: a
+    /// `ValueError` or `AssertionError` as a `ValueError`, a core or host exception unchanged,
+    /// anything else as a `ValueError` with its text.
+    pub(crate) fn into_core_error(self) -> CoreError {
+        match self {
+            Self::Value(message) | Self::Assertion(message) => CoreError::Value(message),
+            Self::Core(error) => error,
+            Self::Other(exception) => CoreError::Host(exception),
+            other => CoreError::Value(other.to_string()),
         }
     }
 }

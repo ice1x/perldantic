@@ -215,6 +215,38 @@ subtest 'computed fields' => sub {
     is $e->message, "Error serializing to JSON: $object", 'as text while writing JSON, as in pydantic';
 };
 
+subtest 'default factories' => sub {
+    # an ERP order line: a fresh list of tags each time, a total computed from what was validated
+    my $line = compile({
+        type   => 'typed-dict',
+        fields => {
+            qty   => {type => 'typed-dict-field', schema => {type => 'int'}},
+            price => {type => 'typed-dict-field', schema => {type => 'int'}},
+            total => {type => 'typed-dict-field', schema => {type => 'default', schema => {type => 'int'},
+                default_factory => sub ($data) { $data->{qty} * $data->{price} },
+                default_factory_takes_data => !!1}},
+            tags => {type => 'typed-dict-field', schema => {type => 'default',
+                schema => {type => 'list', items_schema => {type => 'str'}}, default_factory => sub { [] }}},
+        },
+    });
+    my $first = $line->validate({qty => 2, price => '5'});
+    is $first, {qty => 2, price => 5, total => 10, tags => []};
+    my $second = $line->validate({qty => 1, price => 3, total => 4});
+    is $second->{total}, 4, 'given values win';
+    push $first->{tags}->@*, 'rush';
+    is $second->{tags}, [], 'each default is a new list';
+
+    my $e = dies { $line->validate({qty => 'x', price => 5}) };
+    isa_ok $e, 'Perldantic::ValidationError';
+    is [map { $_->{type} } $e->errors->@*], [qw(int_parsing default_factory_not_called)],
+        'a factory taking data is not called after an error';
+
+    my $object = Test::Kaput->new;
+    my $broken = compile({type => 'typed-dict', fields => {x => {type => 'typed-dict-field',
+        schema => {type => 'default', schema => {type => 'int'}, default_factory => sub { die $object }}}}});
+    ref_is dies { $broken->validate({}) }, $object, 'what a factory raises reaches the caller';
+};
+
 subtest 'fields left out by serialization_exclude_if' => sub {
     # a bug tracker leaves an empty assignee and a closed ticket's due date out of its output
     my $ticket = serializer({
