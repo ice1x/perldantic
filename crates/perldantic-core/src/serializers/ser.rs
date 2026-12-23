@@ -85,82 +85,62 @@ where
     fn serialize_bool(self, value: bool) -> Result<()> {
         self.formatter
             .write_bool(&mut self.writer, value)
-            .map_err(|e| PythonSerializerError {
-                message: e.to_string(),
-            })
+            .map_err(io_error)
     }
 
     #[inline]
     fn serialize_i8(self, value: i8) -> Result<()> {
         self.formatter
             .write_i8(&mut self.writer, value)
-            .map_err(|e| PythonSerializerError {
-                message: e.to_string(),
-            })
+            .map_err(io_error)
     }
 
     fn serialize_i16(self, value: i16) -> Result<Self::Ok> {
         self.formatter
             .write_i16(&mut self.writer, value)
-            .map_err(|e| PythonSerializerError {
-                message: e.to_string(),
-            })
+            .map_err(io_error)
     }
 
     fn serialize_i32(self, value: i32) -> Result<Self::Ok> {
         self.formatter
             .write_i32(&mut self.writer, value)
-            .map_err(|e| PythonSerializerError {
-                message: e.to_string(),
-            })
+            .map_err(io_error)
     }
 
     fn serialize_i64(self, value: i64) -> Result<Self::Ok> {
         self.formatter
             .write_i64(&mut self.writer, value)
-            .map_err(|e| PythonSerializerError {
-                message: e.to_string(),
-            })
+            .map_err(io_error)
     }
 
     fn serialize_u8(self, value: u8) -> Result<Self::Ok> {
         self.formatter
             .write_u8(&mut self.writer, value)
-            .map_err(|e| PythonSerializerError {
-                message: e.to_string(),
-            })
+            .map_err(io_error)
     }
 
     fn serialize_u16(self, value: u16) -> Result<Self::Ok> {
         self.formatter
             .write_u16(&mut self.writer, value)
-            .map_err(|e| PythonSerializerError {
-                message: e.to_string(),
-            })
+            .map_err(io_error)
     }
 
     fn serialize_u32(self, value: u32) -> Result<Self::Ok> {
         self.formatter
             .write_u32(&mut self.writer, value)
-            .map_err(|e| PythonSerializerError {
-                message: e.to_string(),
-            })
+            .map_err(io_error)
     }
 
     fn serialize_u64(self, value: u64) -> Result<Self::Ok> {
         self.formatter
             .write_u64(&mut self.writer, value)
-            .map_err(|e| PythonSerializerError {
-                message: e.to_string(),
-            })
+            .map_err(io_error)
     }
 
     fn serialize_u128(self, value: u128) -> Result<()> {
         self.formatter
             .write_u128(&mut self.writer, value)
-            .map_err(|e| PythonSerializerError {
-                message: e.to_string(),
-            })
+            .map_err(io_error)
     }
 
     #[inline]
@@ -169,9 +149,7 @@ where
             FpCategory::Nan => self
                 .formatter
                 .write_number_str(&mut self.writer, "NaN")
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string(),
-                }),
+                .map_err(io_error),
             FpCategory::Infinite => {
                 let infinity = if value.is_sign_negative() {
                     "-Infinity"
@@ -180,16 +158,12 @@ where
                 };
                 self.formatter
                     .write_number_str(&mut self.writer, infinity)
-                    .map_err(|e| PythonSerializerError {
-                        message: e.to_string(),
-                    })
+                    .map_err(io_error)
             }
             _ => self
                 .formatter
                 .write_f32(&mut self.writer, value)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string(),
-                }),
+                .map_err(io_error),
         }
     }
 
@@ -198,9 +172,7 @@ where
             FpCategory::Nan => self
                 .formatter
                 .write_number_str(&mut self.writer, "NaN")
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string(),
-                }),
+                .map_err(io_error),
             FpCategory::Infinite => {
                 let infinity = if value.is_sign_negative() {
                     "-Infinity"
@@ -209,16 +181,12 @@ where
                 };
                 self.formatter
                     .write_number_str(&mut self.writer, infinity)
-                    .map_err(|e| PythonSerializerError {
-                        message: e.to_string(),
-                    })
+                    .map_err(io_error)
             }
             _ => self
                 .formatter
                 .write_f64(&mut self.writer, value)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string(),
-                }),
+                .map_err(io_error),
         }
     }
 
@@ -229,27 +197,19 @@ where
     }
 
     fn serialize_str(self, value: &str) -> Result<Self::Ok> {
-        format_escaped_str(&mut self.writer, &mut self.formatter, value).map_err(|e| {
-            PythonSerializerError {
-                message: e.to_string(),
-            }
-        })
+        format_escaped_str(&mut self.writer, &mut self.formatter, value).map_err(io_error)
     }
 
     fn serialize_bytes(self, value: &[u8]) -> Result<()> {
         self.formatter
             .write_byte_array(&mut self.writer, value)
-            .map_err(|e| PythonSerializerError {
-                message: e.to_string(),
-            })
+            .map_err(io_error)
     }
 
     fn serialize_none(self) -> Result<Self::Ok> {
         self.formatter
             .write_null(&mut self.writer)
-            .map_err(|e| PythonSerializerError {
-                message: e.to_string(),
-            })
+            .map_err(io_error)
     }
 
     fn serialize_some<T>(self, value: &T) -> Result<Self::Ok>
@@ -262,9 +222,7 @@ where
     fn serialize_unit(self) -> Result<Self::Ok> {
         self.formatter
             .write_null(&mut self.writer)
-            .map_err(|e| PythonSerializerError {
-                message: e.to_string(),
-            })
+            .map_err(io_error)
     }
 
     fn serialize_unit_struct(self, _name: &'static str) -> Result<Self::Ok> {
@@ -298,63 +256,43 @@ where
         tri!(
             self.formatter
                 .begin_object(&mut self.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.formatter
                 .begin_object_key(&mut self.writer, true)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(self.serialize_str(variant));
         tri!(
             self.formatter
                 .end_object_key(&mut self.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.formatter
                 .begin_object_value(&mut self.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(value.serialize(&mut *self));
         tri!(
             self.formatter
                 .end_object_value(&mut self.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         self.formatter
             .end_object(&mut self.writer)
-            .map_err(|e| PythonSerializerError {
-                message: e.to_string(),
-            })
+            .map_err(io_error)
     }
 
     fn serialize_seq(self, len: Option<usize>) -> Result<Self::SerializeSeq> {
         tri!(
             self.formatter
                 .begin_array(&mut self.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         if len == Some(0) {
-            tri!(
-                self.formatter
-                    .end_array(&mut self.writer)
-                    .map_err(|e| PythonSerializerError {
-                        message: e.to_string()
-                    })
-            );
+            tri!(self.formatter.end_array(&mut self.writer).map_err(io_error));
             Ok(Compound::Map {
                 ser: self,
                 state: State::Empty,
@@ -389,31 +327,23 @@ where
         tri!(
             self.formatter
                 .begin_object(&mut self.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.formatter
                 .begin_object_key(&mut self.writer, true)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(self.serialize_str(variant));
         tri!(
             self.formatter
                 .end_object_key(&mut self.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.formatter
                 .begin_object_value(&mut self.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         self.serialize_seq(Some(len))
     }
@@ -422,17 +352,13 @@ where
         tri!(
             self.formatter
                 .begin_object(&mut self.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         if len == Some(0) {
             tri!(
                 self.formatter
                     .end_object(&mut self.writer)
-                    .map_err(|e| PythonSerializerError {
-                        message: e.to_string()
-                    })
+                    .map_err(io_error)
             );
             Ok(Compound::Map {
                 ser: self,
@@ -463,31 +389,23 @@ where
         tri!(
             self.formatter
                 .begin_object(&mut self.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.formatter
                 .begin_object_key(&mut self.writer, true)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(self.serialize_str(variant));
         tri!(
             self.formatter
                 .end_object_key(&mut self.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.formatter
                 .begin_object_value(&mut self.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         self.serialize_map(Some(len))
     }
@@ -511,17 +429,15 @@ where
                 tri!(
                     ser.formatter
                         .begin_array_value(&mut ser.writer, *state == State::First)
-                        .map_err(|e| PythonSerializerError {
-                            message: e.to_string()
-                        })
+                        .map_err(io_error)
                 );
                 *state = State::Rest;
                 tri!(value.serialize(&mut **ser));
-                tri!(ser.formatter.end_array_value(&mut ser.writer).map_err(|e| {
-                    PythonSerializerError {
-                        message: e.to_string(),
-                    }
-                }));
+                tri!(
+                    ser.formatter
+                        .end_array_value(&mut ser.writer)
+                        .map_err(io_error)
+                );
                 Ok(())
             }
             Compound::Number { .. } => unreachable!(),
@@ -533,11 +449,7 @@ where
             Compound::Map { ser, state } => {
                 match state {
                     State::Empty => {}
-                    _ => tri!(ser.formatter.end_array(&mut ser.writer).map_err(|e| {
-                        PythonSerializerError {
-                            message: e.to_string(),
-                        }
-                    })),
+                    _ => tri!(ser.formatter.end_array(&mut ser.writer).map_err(io_error)),
                 }
                 Ok(())
             }
@@ -612,24 +524,14 @@ where
             Compound::Map { ser, state } => {
                 match state {
                     State::Empty => {}
-                    _ => tri!(ser.formatter.end_array(&mut ser.writer).map_err(|e| {
-                        PythonSerializerError {
-                            message: e.to_string(),
-                        }
-                    })),
+                    _ => tri!(ser.formatter.end_array(&mut ser.writer).map_err(io_error)),
                 }
                 tri!(
                     ser.formatter
                         .end_object_value(&mut ser.writer)
-                        .map_err(|e| PythonSerializerError {
-                            message: e.to_string()
-                        })
+                        .map_err(io_error)
                 );
-                tri!(ser.formatter.end_object(&mut ser.writer).map_err(|e| {
-                    PythonSerializerError {
-                        message: e.to_string(),
-                    }
-                }));
+                tri!(ser.formatter.end_object(&mut ser.writer).map_err(io_error));
                 Ok(())
             }
             Compound::Number { .. } => unreachable!(),
@@ -655,19 +557,17 @@ where
                 tri!(
                     ser.formatter
                         .begin_object_key(&mut ser.writer, *state == State::First)
-                        .map_err(|e| PythonSerializerError {
-                            message: e.to_string()
-                        })
+                        .map_err(io_error)
                 );
                 *state = State::Rest;
 
                 tri!(key.serialize(MapKeySerializer { ser: *ser }));
 
-                tri!(ser.formatter.end_object_key(&mut ser.writer).map_err(|e| {
-                    PythonSerializerError {
-                        message: e.to_string(),
-                    }
-                }));
+                tri!(
+                    ser.formatter
+                        .end_object_key(&mut ser.writer)
+                        .map_err(io_error)
+                );
                 Ok(())
             }
             Compound::Number { .. } => unreachable!(),
@@ -684,17 +584,13 @@ where
                 tri!(
                     ser.formatter
                         .begin_object_value(&mut ser.writer)
-                        .map_err(|e| PythonSerializerError {
-                            message: e.to_string()
-                        })
+                        .map_err(io_error)
                 );
                 tri!(value.serialize(&mut **ser));
                 tri!(
                     ser.formatter
                         .end_object_value(&mut ser.writer)
-                        .map_err(|e| PythonSerializerError {
-                            message: e.to_string()
-                        })
+                        .map_err(io_error)
                 );
                 Ok(())
             }
@@ -708,11 +604,7 @@ where
             Compound::Map { ser, state } => {
                 match state {
                     State::Empty => {}
-                    _ => tri!(ser.formatter.end_object(&mut ser.writer).map_err(|e| {
-                        PythonSerializerError {
-                            message: e.to_string(),
-                        }
-                    })),
+                    _ => tri!(ser.formatter.end_object(&mut ser.writer).map_err(io_error)),
                 }
                 Ok(())
             }
@@ -781,24 +673,14 @@ where
             Compound::Map { ser, state } => {
                 match state {
                     State::Empty => {}
-                    _ => tri!(ser.formatter.end_object(&mut ser.writer).map_err(|e| {
-                        PythonSerializerError {
-                            message: e.to_string(),
-                        }
-                    })),
+                    _ => tri!(ser.formatter.end_object(&mut ser.writer).map_err(io_error)),
                 }
                 tri!(
                     ser.formatter
                         .end_object_value(&mut ser.writer)
-                        .map_err(|e| PythonSerializerError {
-                            message: e.to_string()
-                        })
+                        .map_err(io_error)
                 );
-                tri!(ser.formatter.end_object(&mut ser.writer).map_err(|e| {
-                    PythonSerializerError {
-                        message: e.to_string(),
-                    }
-                }));
+                tri!(ser.formatter.end_object(&mut ser.writer).map_err(io_error));
                 Ok(())
             }
             Compound::Number { .. } => unreachable!(),
@@ -918,6 +800,14 @@ struct MapKeySerializer<'a, W: 'a, F: 'a> {
     ser: &'a mut PythonSerializer<W, F>,
 }
 
+/// A write the writer refused.
+#[allow(clippy::needless_pass_by_value)] // the shape `map_err` takes
+fn io_error(error: io::Error) -> PythonSerializerError {
+    PythonSerializerError {
+        message: error.to_string(),
+    }
+}
+
 fn key_must_be_a_string() -> PythonSerializerError {
     PythonSerializerError {
         message: "Key must be a string".to_string(),
@@ -977,25 +867,19 @@ where
             self.ser
                 .formatter
                 .begin_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .write_i8(&mut self.ser.writer, value)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .end_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         Ok(())
     }
@@ -1005,25 +889,19 @@ where
             self.ser
                 .formatter
                 .begin_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .write_i16(&mut self.ser.writer, value)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .end_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         Ok(())
     }
@@ -1033,25 +911,19 @@ where
             self.ser
                 .formatter
                 .begin_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .write_i32(&mut self.ser.writer, value)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .end_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         Ok(())
     }
@@ -1061,25 +933,19 @@ where
             self.ser
                 .formatter
                 .begin_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .write_i64(&mut self.ser.writer, value)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .end_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         Ok(())
     }
@@ -1089,25 +955,19 @@ where
             self.ser
                 .formatter
                 .begin_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .write_number_str(&mut self.ser.writer, &value.to_string())
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .end_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         Ok(())
     }
@@ -1117,25 +977,19 @@ where
             self.ser
                 .formatter
                 .begin_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .write_u8(&mut self.ser.writer, value)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .end_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         Ok(())
     }
@@ -1145,25 +999,19 @@ where
             self.ser
                 .formatter
                 .begin_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .write_u16(&mut self.ser.writer, value)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .end_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         Ok(())
     }
@@ -1173,25 +1021,19 @@ where
             self.ser
                 .formatter
                 .begin_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .write_u32(&mut self.ser.writer, value)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .end_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         Ok(())
     }
@@ -1201,25 +1043,19 @@ where
             self.ser
                 .formatter
                 .begin_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .write_u64(&mut self.ser.writer, value)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .end_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         Ok(())
     }
@@ -1229,25 +1065,19 @@ where
             self.ser
                 .formatter
                 .begin_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .write_number_str(&mut self.ser.writer, &value.to_string())
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         tri!(
             self.ser
                 .formatter
                 .end_string(&mut self.ser.writer)
-                .map_err(|e| PythonSerializerError {
-                    message: e.to_string()
-                })
+                .map_err(io_error)
         );
         Ok(())
     }
@@ -1427,9 +1257,7 @@ impl<W: io::Write, F: Formatter> serde::ser::Serializer for NumberStrEmitter<'_,
         serializer
             .formatter
             .write_number_str(&mut serializer.writer, value)
-            .map_err(|e| PythonSerializerError {
-                message: e.to_string(),
-            })
+            .map_err(io_error)
     }
 
     fn serialize_bytes(self, _value: &[u8]) -> Result<()> {
@@ -1883,18 +1711,34 @@ mod tests {
 
     /// Every write the serializer makes can fail: whatever the writer refuses, the error is
     /// the writer's, never a panic or a half-success.
+    /// Fails `value` written with the compact and the pretty formatter at every byte.
+    fn fails_everywhere<T: Serialize>(value: &T) {
+        let full = json(value).len();
+        for room in 0..full {
+            let mut ser = PythonSerializer::new(Full { room });
+            let error = value.serialize(&mut ser).unwrap_err();
+            assert_eq!(error.message, "disk full", "with room for {room} bytes");
+        }
+        let mut ser = PythonSerializer::new(Full { room: full });
+        value.serialize(&mut ser).unwrap();
+        io::Write::flush(&mut ser.into_inner()).unwrap();
+
+        // the pretty formatter also writes before the first key and item, and after the last
+        let mut pretty = PythonSerializer::pretty(Vec::new());
+        value.serialize(&mut pretty).unwrap();
+        let full = pretty.into_inner().len();
+        for room in 0..full {
+            let mut ser = PythonSerializer::pretty(Full { room });
+            let error = value.serialize(&mut ser).unwrap_err();
+            assert_eq!(
+                error.message, "disk full",
+                "pretty, with room for {room} bytes"
+            );
+        }
+    }
+
     #[test]
     fn writer_errors_come_back() {
-        fn fails_everywhere<T: Serialize>(value: &T) {
-            let full = json(value).len();
-            for room in 0..full {
-                let mut ser = PythonSerializer::new(Full { room });
-                let error = value.serialize(&mut ser).unwrap_err();
-                assert_eq!(error.message, "disk full", "with room for {room} bytes");
-            }
-            let mut ser = PythonSerializer::new(Full { room: full });
-            value.serialize(&mut ser).unwrap();
-        }
         fails_everywhere(&everything());
         fails_everywhere(&EveryKey);
         fails_everywhere(&Bytes(&[1, 2]));
