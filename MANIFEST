@@ -210,6 +210,7 @@ t/lib/Perldantic/Test/CaseJSON.pm
 tests/conformance/perldantic/cases/test_serializer_filters.json
 tests/conformance/perldantic/cases/test_serializer_json_format.json
 tests/conformance/perldantic/cases/test_serializer_keys.json
+tests/conformance/perldantic/cases/test_serializer_models.json
 tests/conformance/perldantic/cases/test_serializer_values.json
 tests/conformance/upstream/tests/serializers/test_any.json
 tests/conformance/upstream/tests/serializers/test_bytes.json
