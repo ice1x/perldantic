@@ -163,3 +163,137 @@ fn custom_error_without_context_keeps_placeholders() {
     );
     assert_eq!(error.context(), None);
 }
+
+fn ctx(pairs: &[(&str, Value)]) -> Dict {
+    pairs
+        .iter()
+        .map(|(k, v)| (Value::from(*k), v.clone()))
+        .collect()
+}
+
+#[test]
+fn perl_input_uses_perl_vocabulary() {
+    let cases = [
+        (
+            "model_attributes_type",
+            "Input should be a hash reference or an object to extract fields from",
+        ),
+        ("callable_type", "Input should be a code reference"),
+        ("none_required", "Input should be undef"),
+    ];
+    for (type_, message) in cases {
+        let error = ErrorType::new(type_, None).unwrap();
+        assert_eq!(
+            error.render_message(InputType::Perl).unwrap(),
+            message,
+            "{type_}"
+        );
+    }
+    let named_tuple = ErrorType::new(
+        "named_tuple_type",
+        Some(&ctx(&[("class_name", Value::from("Point"))])),
+    )
+    .unwrap();
+    assert_eq!(
+        named_tuple.render_message(InputType::Json).unwrap(),
+        "Input should be an array or an object",
+        "JSON's words"
+    );
+    let mapping = ErrorType::new(
+        "mapping_type",
+        Some(&ctx(&[("error", Value::from("not a mapping"))])),
+    )
+    .unwrap();
+    assert_eq!(
+        mapping.render_message(InputType::Perl).unwrap(),
+        "Input should be a hash reference, error: not a mapping"
+    );
+    let class = ErrorType::new(
+        "is_instance_of",
+        Some(&ctx(&[("class", Value::from("Decimal"))])),
+    )
+    .unwrap();
+    assert_eq!(
+        class.context_for(InputType::Perl).unwrap().get_str("class"),
+        Some(&Value::from("Math::BigFloat"))
+    );
+    let other = ErrorType::new(
+        "is_instance_of",
+        Some(&ctx(&[("class", Value::from("My::Class"))])),
+    )
+    .unwrap();
+    assert_eq!(
+        other.context_for(InputType::Perl).unwrap().get_str("class"),
+        Some(&Value::from("My::Class"))
+    );
+}
+
+#[test]
+fn context_values_of_the_wrong_kind_are_refused() {
+    let wrong = [
+        ("string_too_short", "min_length", Value::Float(1.0)),
+        ("greater_than", "gt", Value::List(vec![])),
+        ("string_pattern_mismatch", "pattern", Value::Int(1)),
+        ("datetime_object_invalid", "error", Value::Int(1)),
+        ("timezone_offset", "tz_expected", Value::Float(1.5)),
+        ("decimal_max_digits", "max_digits", Value::Int(-1)),
+    ];
+    for (type_, key, value) in wrong {
+        let result = ErrorType::new(type_, Some(&ctx(&[(key, value.clone())])));
+        assert!(
+            matches!(result, Err(CoreError::Type(_))),
+            "{type_} with {key}={}: {result:?}",
+            value.repr()
+        );
+    }
+}
+
+#[test]
+fn numbers_in_contexts_keep_their_kind() {
+    let big = num_bigint::BigInt::from(2).pow(70);
+    let error = ErrorType::new(
+        "greater_than",
+        Some(&ctx(&[("gt", Value::from(big.clone()))])),
+    )
+    .unwrap();
+    assert_eq!(
+        error.render_message(InputType::Python).unwrap(),
+        format!("Input should be greater than {big}")
+    );
+    let error = ErrorType::new("greater_than", Some(&ctx(&[("gt", Value::from("1.5"))]))).unwrap();
+    assert_eq!(
+        error.render_message(InputType::Python).unwrap(),
+        "Input should be greater than 1.5"
+    );
+    let too_long = ErrorType::new(
+        "too_long",
+        Some(&ctx(&[
+            ("field_type", Value::from("List")),
+            ("max_length", Value::Int(1)),
+            ("actual_length", Value::None),
+        ])),
+    )
+    .unwrap();
+    assert_eq!(
+        too_long.context().unwrap().get_str("actual_length"),
+        Some(&Value::None),
+        "an optional length is kept as None"
+    );
+}
+
+#[test]
+fn custom_errors_need_string_keys_and_show_any_value() {
+    let mut bad = Dict::new();
+    bad.insert(Value::Int(1), Value::from("x"));
+    let error = ErrorType::new_custom_error("my_error", "{1}", Some(bad));
+    assert_eq!(
+        error.render_message(InputType::Python).unwrap_err(),
+        CoreError::Type("'int' object is not an instance of 'str'".into())
+    );
+    let error = ErrorType::new_custom_error(
+        "my_error",
+        "got {value}",
+        Some(ctx(&[("value", Value::List(vec![Value::Int(1)]))])),
+    );
+    assert_eq!(error.render_message(InputType::Python).unwrap(), "got [1]");
+}

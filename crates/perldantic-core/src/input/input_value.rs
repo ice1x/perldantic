@@ -123,11 +123,8 @@ fn enum_as_int(input: &Value, member: &EnumMember, strict: bool) -> ValMatch<Eit
         (Value::Float(f), Some(EnumMixin::Float)) if !strict => {
             return float_as_int(input, *f).map(ValidationMatch::lax);
         }
-        (value, None) if !strict => {
-            if let Some(int) = as_int(value) {
-                return Ok(ValidationMatch::lax(int));
-            }
-        }
+        // upstream's `maybe_as_enum`: the member's value, whatever it is
+        (value, None) if !strict => return Ok(ValidationMatch::lax(EitherInt::Py(value.clone()))),
         _ => {}
     }
     Err(ValError::new(ErrorTypeDefaults::IntType, input))
@@ -311,6 +308,23 @@ impl Input for Value {
                     return Ok(ValidationMatch::lax(decimal));
                 }
             }
+            // an `IntEnum` member is an int, a `str` one a str: both make a decimal of their
+            // value; a `float` one goes through `str()`, as floats do
+            Value::Enum(member) if !strict => match (member.mixin, &member.value) {
+                (Some(EnumMixin::Int), Value::Int(i)) => {
+                    return Ok(ValidationMatch::lax(Decimal::from_bigint(&(*i).into())));
+                }
+                (Some(EnumMixin::Int), Value::BigInt(i)) => {
+                    return Ok(ValidationMatch::lax(Decimal::from_bigint(i)));
+                }
+                (Some(EnumMixin::Str), Value::Str(s)) => {
+                    return str_as_decimal(self, s).map(ValidationMatch::lax);
+                }
+                (Some(EnumMixin::Float), _) => {
+                    return str_as_decimal(self, &self.py_str()).map(ValidationMatch::lax);
+                }
+                _ => {}
+            },
             _ => {}
         }
         Err(ValError::new(
