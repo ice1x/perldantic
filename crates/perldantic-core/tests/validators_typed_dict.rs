@@ -174,6 +174,13 @@ fn invalid_schemas_are_rejected() {
         schema_error(required_omit)
             .contains("Field 'x': 'on_error = omit' cannot be set for required fields")
     );
+    // pydantic-core 2.49 names the inner error's kind
+    assert_eq!(
+        schema_error(
+            r#"{"type": "typed-dict", "fields": {"a": {"type": "typed-dict-field", "schema": {"type": "int", "gt": "x"}}}}"#
+        ),
+        "Error building \"typed-dict\" validator:\n  SchemaError: Field \"a\":\n  SchemaError: Error building \"int\" validator:\n  ValueError: 'gt' must be coercible to an integer"
+    );
 }
 
 #[test]

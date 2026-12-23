@@ -231,3 +231,75 @@ fn typed_dicts_have_computed_fields_too() {
         Some(j(r#"["width", "height", "area"]"#))
     );
 }
+
+#[test]
+fn computed_field_schemas_that_fail() {
+    let build = |fields: Vec<Value>| match SchemaSerializer::new(&rectangle_schema(fields), None) {
+        Ok(_) => panic!("expected a schema error"),
+        Err(e) => e.to_string(),
+    };
+    let mut bad_return = computed("x", area(), &[]);
+    if let Value::Dict(d) = &mut bad_return {
+        d.insert(
+            "return_schema".into(),
+            j(r#"{"type": "int", "serialization": {"type": "nope"}}"#),
+        );
+    }
+    // pydantic-core 2.49: "... Computed field `x`:\n  SchemaError: Unknown serialization schema type: `nope`"
+    let error = build(vec![bad_return]);
+    assert!(
+        error.ends_with(
+            "SchemaError: Computed field `x`:\n  SchemaError: Unknown serialization schema type: `nope`"
+        ),
+        "{error}"
+    );
+    assert!(
+        build(vec![Value::Int(1)]).ends_with("computed fields should be dicts"),
+        "a computed field is a dict"
+    );
+    let error = build(vec![computed(
+        "x",
+        area(),
+        &[("serialization_exclude_if", area())],
+    )]);
+    assert!(
+        error.ends_with("Computed field `x`: `serialization_exclude_if` is not supported yet"),
+        "{error}"
+    );
+}
+
+#[test]
+fn getter_errors_are_reported_by_their_kind() {
+    let cases = [
+        (
+            HostError::Value("bad".into()),
+            SerializeError::Serialization(
+                "Error calling function `getter`: ValueError: bad".into(),
+            ),
+        ),
+        (
+            HostError::Core(CoreError::Type("t".into())),
+            SerializeError::Core(CoreError::Type("t".into())),
+        ),
+        (
+            HostError::Serialization(SerializeError::Serialization("s".into())),
+            SerializeError::Serialization("s".into()),
+        ),
+    ];
+    for (raised, reported) in cases {
+        let s = SchemaSerializer::new(
+            &rectangle_schema(vec![computed(
+                "area",
+                getter(move |_, _| Err(raised.clone())),
+                &[],
+            )]),
+            None,
+        )
+        .unwrap();
+        assert_eq!(
+            s.to_python(&rectangle(1, 1), &SerializeOptions::default())
+                .unwrap_err(),
+            reported
+        );
+    }
+}

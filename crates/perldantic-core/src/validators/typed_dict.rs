@@ -82,7 +82,9 @@ impl BuildValidator for TypedDictValidator {
             let field_schema: Dict = field_info.get_as_req("schema")?;
             let validator = match build_validator(&field_schema, config, definitions) {
                 Ok(v) => v,
-                Err(err) => return schema_err!("Field \"{name}\":\n  {err}"),
+                Err(err) => {
+                    return schema_err!("Field \"{name}\":\n  {}: {err}", err.kind().python_name());
+                }
             };
             let has_default = |v: &CombinedValidator| match v {
                 CombinedValidator::WithDefault(v) => v.has_default(),
