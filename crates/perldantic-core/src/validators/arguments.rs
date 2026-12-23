@@ -79,12 +79,7 @@ impl BuildValidator for ArgumentsValidator {
         let mut had_keyword_only = false;
 
         for (arg_index, arg) in arguments_schema.iter().enumerate() {
-            let Value::Dict(arg) = arg else {
-                return Err(CoreError::Type(format!(
-                    "'{}' object cannot be converted to 'PyDict'",
-                    arg.type_name()
-                )));
-            };
+            let arg = super::as_dict(arg)?;
 
             let name: String = arg.get_as_req("name")?;
             let mode: Option<String> = arg.get_as("mode")?;

@@ -180,12 +180,11 @@ fn float_allow_inf_nan() {
 #[test]
 fn float_bad_constraint_is_a_schema_error() {
     let err = build(r#"{"type": "float", "gt": "x"}"#, None).unwrap_err();
-    // The wording differs from pydantic's (see docs/DIVERGENCES.md #6); the kind matches.
+    // pyo3's error for a float extracted from a string, as pydantic-core 2.49 reports it
     assert_eq!(
         err,
         CoreError::Schema(
-            "Error building \"float\" validator:\n  TypeError: 'gt' should be a number, got str"
-                .into()
+            "Error building \"float\" validator:\n  TypeError: must be real number, not str".into()
         )
     );
 }
