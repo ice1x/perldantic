@@ -39,7 +39,7 @@ fn destructure_function_schema(schema: &Dict) -> CoreResult<FunctionInfo> {
                 other.type_name()
             );
         }
-        None => return schema_err!("`function` is required"),
+        None => return Err(crate::core_error::CoreError::Key("function".into())),
     };
     let func_type: String = func_dict.get_as_req("type")?;
     let info_arg = match func_type.as_str() {

@@ -169,14 +169,16 @@ impl CombinedSerializer {
                         schema,
                         config,
                         definitions,
-                    );
+                    )
+                    .map_err(|err| failed_to_build_serializer("function-plain", &err));
                 }
                 Some("function-wrap") => {
                     return super::type_serializers::function::FunctionWrapSerializer::build(
                         schema,
                         config,
                         definitions,
-                    );
+                    )
+                    .map_err(|err| failed_to_build_serializer("function-wrap", &err));
                 }
                 Some(
                     // applies to lists tuples and dicts, does not override the main schema `type`
