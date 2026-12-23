@@ -119,7 +119,7 @@ impl SchemaFilter<usize> {
                 for item in items {
                     let index = match item {
                         Value::Int(i) => usize::try_from(*i).map_err(|_| {
-                            CoreError::Value("can't convert negative int to unsigned".into())
+                            CoreError::Overflow("can't convert negative int to unsigned".into())
                         })?,
                         other => {
                             return Err(CoreError::Type(format!(

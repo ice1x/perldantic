@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use speedate::{Duration, MicrosecondsPrecisionOverflowBehavior};
 
-use crate::build_tools::{is_strict, schema_err};
-use crate::core_error::CoreResult;
+use crate::build_tools::is_strict;
+use crate::core_error::{CoreError, CoreResult};
 use crate::definitions::DefinitionsBuilder;
 use crate::errors::{ErrorType, Number, ValError, ValResult};
 use crate::input::Input;
@@ -37,7 +37,9 @@ fn get_constraint(schema: &Dict, key: &str) -> CoreResult<Option<Duration>> {
             match value.validate_timedelta(false, MicrosecondsPrecisionOverflowBehavior::default())
             {
                 Ok(v) => Ok(Some(v.into_inner())),
-                Err(_) => schema_err!("'{key}' must be coercible to a timedelta instance"),
+                Err(_) => Err(CoreError::Value(format!(
+                    "'{key}' must be coercible to a timedelta instance"
+                ))),
             }
         }
         None => Ok(None),

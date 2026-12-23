@@ -54,3 +54,82 @@ fn errors_show_python_reprs() {
         "{e}"
     );
 }
+
+fn schema_error(schema: &str) -> String {
+    match SchemaValidator::new(&j(schema), None) {
+        Ok(_) => panic!("expected a schema error"),
+        Err(e) => e.to_string(),
+    }
+}
+
+fn error_type(result: Result<Value, ValidateError>) -> String {
+    let Err(ValidateError::Validation(e)) = result else {
+        panic!("expected a validation error, got {result:?}");
+    };
+    e.errors(&ErrorsOptions::default())[0].type_.clone()
+}
+
+/// Messages from pydantic-core 2.49.
+#[test]
+fn datetime_schemas_that_fail_to_build() {
+    for (schema, message) in [
+        (
+            r#"{"type": "datetime", "microseconds_precision": "round"}"#,
+            "SchemaError: Invalid `microseconds_precision`, must be one of \"truncate\" or \"error\"",
+        ),
+        (
+            r#"{"type": "datetime", "le": "nope"}"#,
+            "ValueError: 'le' must be coercible to a datetime instance",
+        ),
+        (
+            r#"{"type": "datetime", "now_op": "sometime"}"#,
+            "SchemaError: Invalid now_op \"sometime\"",
+        ),
+        (
+            r#"{"type": "datetime", "tz_constraint": "local"}"#,
+            "SchemaError: Invalid tz_constraint \"local\"",
+        ),
+    ] {
+        assert_eq!(
+            schema_error(schema),
+            format!("Error building \"datetime\" validator:\n  {message}"),
+            "{schema}"
+        );
+    }
+}
+
+#[test]
+fn constraints_that_are_no_value_of_the_type() {
+    for (kind, key, name) in [
+        ("date", "le", "date"),
+        ("time", "gt", "time"),
+        ("timedelta", "ge", "timedelta"),
+        ("decimal", "le", "Decimal"),
+    ] {
+        assert_eq!(
+            schema_error(&format!(r#"{{"type": "{kind}", "{key}": "nope"}}"#)),
+            format!(
+                "Error building \"{kind}\" validator:\n  ValueError: '{key}' must be coercible to a {name} instance"
+            )
+        );
+    }
+}
+
+#[test]
+fn datetimes_against_now_and_a_fixed_offset() {
+    let future = r#"{"type": "datetime", "now_op": "future"}"#;
+    assert_eq!(
+        error_type(validate(future, &j(r#""2000-01-01T00:00:00Z""#))),
+        "datetime_future"
+    );
+    assert!(validate(future, &j(r#""2999-01-01T00:00:00Z""#)).is_ok());
+    let past_here = r#"{"type": "datetime", "now_op": "past", "now_utc_offset": 3600}"#;
+    assert!(validate(past_here, &j(r#""2000-01-01T00:00:00""#)).is_ok());
+
+    let offset = r#"{"type": "datetime", "tz_constraint": 3600}"#;
+    assert!(validate(offset, &j(r#""2022-01-01T00:00:00+01:00""#)).is_ok());
+    assert_eq!(
+        error_type(validate(offset, &j(r#""2022-01-01T00:00:00Z""#))),
+        "timezone_offset"
+    );
+}

@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use speedate::{MicrosecondsPrecisionOverflowBehavior, Time};
 
-use crate::build_tools::{is_strict, schema_err};
-use crate::core_error::CoreResult;
+use crate::build_tools::is_strict;
+use crate::core_error::{CoreError, CoreResult};
 use crate::definitions::DefinitionsBuilder;
 use crate::errors::{ErrorType, Number, ValError, ValResult};
 use crate::input::Input;
@@ -89,7 +89,9 @@ fn convert_time(schema: &Dict, key: &str) -> CoreResult<Option<Time>> {
         Some(value) => {
             match value.validate_time(false, MicrosecondsPrecisionOverflowBehavior::default()) {
                 Ok(v) => Ok(Some(v.into_inner())),
-                Err(_) => schema_err!("'{key}' must be coercible to a time instance"),
+                Err(_) => Err(CoreError::Value(format!(
+                    "'{key}' must be coercible to a time instance"
+                ))),
             }
         }
         None => Ok(None),

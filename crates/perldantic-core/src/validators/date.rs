@@ -5,7 +5,7 @@ use std::sync::Arc;
 use speedate::{Date, MicrosecondsPrecisionOverflowBehavior, Time};
 use strum::EnumMessage;
 
-use crate::build_tools::{is_strict, schema_err};
+use crate::build_tools::is_strict;
 use crate::core_error::{CoreError, CoreResult};
 use crate::definitions::DefinitionsBuilder;
 use crate::errors::{ErrorType, ErrorTypeDefaults, Number, ValError, ValResult};
@@ -202,7 +202,9 @@ fn convert_date(schema: &Dict, key: &str) -> CoreResult<Option<Date>> {
     match schema.get_str(key) {
         Some(value) => match value.validate_date(false, TemporalUnitMode::default()) {
             Ok(v) => Ok(Some(v.into_inner())),
-            Err(_) => schema_err!("'{key}' must be coercible to a date instance"),
+            Err(_) => Err(CoreError::Value(format!(
+                "'{key}' must be coercible to a date instance"
+            ))),
         },
         None => Ok(None),
     }
