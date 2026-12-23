@@ -26,8 +26,10 @@ use serde_json::Value as Json;
 #[derive(Debug, PartialEq)]
 struct Skip(String);
 
-fn cases_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/conformance/upstream")
+/// The recorded cases: upstream's tests, and Perldantic's own cases (tests/conformance/README.md).
+fn cases_roots() -> [PathBuf; 2] {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/conformance");
+    [root.join("upstream"), root.join("perldantic")]
 }
 
 fn case_files(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -631,7 +633,9 @@ fn run_case(case: &Json, supported: &[&str]) -> Result<Result<(), String>, Skip>
 #[test]
 fn replay_upstream_cases() {
     let mut files = Vec::new();
-    case_files(&cases_root(), &mut files);
+    for root in cases_roots() {
+        case_files(&root, &mut files);
+    }
     files.sort();
     let supported = supported_types();
 

@@ -1,0 +1,5368 @@
+[
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-default]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "a": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"a\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-default]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "a": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "a": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-literal-int]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "a": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"a\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-literal-int]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "a": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "a": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-literal-mixed]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "a": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"a\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-literal-mixed]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "a": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "a": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-literal-str]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "a": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"a\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-literal-str]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "a": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "a": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-model-fields]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "a": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"a\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `general-fields` - serialized value may not be as expected [input_value='a', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-model-fields]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "a": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "a": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `general-fields` - serialized value may not be as expected [input_value='a', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-nullable]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "a": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"a\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `int` - serialized value may not be as expected [input_value='a', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-nullable]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "a": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "a": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `int` - serialized value may not be as expected [input_value='a', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-tagged-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "a": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"a\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value='a', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-tagged-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "a": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "a": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value='a', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-typed-dict]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "a": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"a\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `typed-dict` - serialized value may not be as expected [input_value='a', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-typed-dict]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "a": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "a": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `typed-dict` - serialized value may not be as expected [input_value='a', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "a": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"a\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['a'-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['a'-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "a": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "a": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-default]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "b": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"b\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-default]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "b": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "b": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-literal-int]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "b": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"b\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-literal-int]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "b": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "b": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-literal-mixed]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "b": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"b\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-literal-mixed]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "b": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "b": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-literal-str]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "b": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"b\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-literal-str]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "b": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "b": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-model-fields]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "b": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"b\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `general-fields` - serialized value may not be as expected [input_value='b', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-model-fields]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "b": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "b": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `general-fields` - serialized value may not be as expected [input_value='b', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-nullable]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "b": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"b\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `int` - serialized value may not be as expected [input_value='b', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-nullable]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "b": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "b": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `int` - serialized value may not be as expected [input_value='b', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-tagged-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "b": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"b\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value='b', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-tagged-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "b": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "b": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value='b', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-typed-dict]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "b": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"b\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `typed-dict` - serialized value may not be as expected [input_value='b', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-typed-dict]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "b": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "b": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `typed-dict` - serialized value may not be as expected [input_value='b', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "b": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"b\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['b'-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['b'-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "b": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "b": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-default]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "zz": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"zz\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-default]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "zz": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "zz": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-literal-int]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "zz": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"zz\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-literal-int]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "zz": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "zz": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-literal-mixed]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "zz": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"zz\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-literal-mixed]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "zz": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "zz": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-literal-str]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "zz": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"zz\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-literal-str]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "zz": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "zz": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-model-fields]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "zz": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"zz\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `general-fields` - serialized value may not be as expected [input_value='zz', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-model-fields]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "zz": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "zz": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `general-fields` - serialized value may not be as expected [input_value='zz', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-nullable]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "zz": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"zz\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `int` - serialized value may not be as expected [input_value='zz', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-nullable]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "zz": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "zz": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `int` - serialized value may not be as expected [input_value='zz', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-tagged-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "zz": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"zz\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value='zz', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-tagged-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "zz": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "zz": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value='zz', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-typed-dict]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "zz": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"zz\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `typed-dict` - serialized value may not be as expected [input_value='zz', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-typed-dict]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "zz": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "zz": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `typed-dict` - serialized value may not be as expected [input_value='zz', input_type=str])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "zz": 0
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"zz\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys['zz'-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys['zz'-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "zz": 0
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "zz": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-default]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `str` - serialized value may not be as expected [input_value=1, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-default]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `str` - serialized value may not be as expected [input_value=1, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-literal-int]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-literal-int]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-literal-mixed]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-literal-mixed]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-literal-str]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-literal-str]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-model-fields]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `general-fields` - serialized value may not be as expected [input_value=1, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-model-fields]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `general-fields` - serialized value may not be as expected [input_value=1, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-nullable]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-nullable]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-tagged-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value=1, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-tagged-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value=1, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-typed-dict]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `typed-dict` - serialized value may not be as expected [input_value=1, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-typed-dict]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `typed-dict` - serialized value may not be as expected [input_value=1, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-default]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1.5\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `str` - serialized value may not be as expected [input_value=1.5, input_type=float])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-default]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1.5": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `str` - serialized value may not be as expected [input_value=1.5, input_type=float])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-literal-int]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1.5\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-literal-int]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1.5": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-literal-mixed]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1.5\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-literal-mixed]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1.5": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-literal-str]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1.5\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-literal-str]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1.5": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-model-fields]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1.5\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `general-fields` - serialized value may not be as expected [input_value=1.5, input_type=float])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-model-fields]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1.5": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `general-fields` - serialized value may not be as expected [input_value=1.5, input_type=float])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-nullable]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1.5\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `int` - serialized value may not be as expected [input_value=1.5, input_type=float])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-nullable]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1.5": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `int` - serialized value may not be as expected [input_value=1.5, input_type=float])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-tagged-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1.5\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value=1.5, input_type=float])\n  PydanticSerializationUnexpectedValue(Expected `str` - serialized value may not be as expected [input_value=1.5, input_type=float])\n  PydanticSerializationUnexpectedValue(Expected `int` - serialized value may not be as expected [input_value=1.5, input_type=float])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-tagged-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1.5": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value=1.5, input_type=float])\n  PydanticSerializationUnexpectedValue(Expected `str` - serialized value may not be as expected [input_value=1.5, input_type=float])\n  PydanticSerializationUnexpectedValue(Expected `int` - serialized value may not be as expected [input_value=1.5, input_type=float])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-typed-dict]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1.5\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `typed-dict` - serialized value may not be as expected [input_value=1.5, input_type=float])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-typed-dict]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1.5": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `typed-dict` - serialized value may not be as expected [input_value=1.5, input_type=float])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"1.5\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `int` - serialized value may not be as expected [input_value=1.5, input_type=float])\n  PydanticSerializationUnexpectedValue(Expected `str` - serialized value may not be as expected [input_value=1.5, input_type=float])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[1.5-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[1.5-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     1.5,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "1.5": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `int` - serialized value may not be as expected [input_value=1.5, input_type=float])\n  PydanticSerializationUnexpectedValue(Expected `str` - serialized value may not be as expected [input_value=1.5, input_type=float])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-default]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"2\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `str` - serialized value may not be as expected [input_value=2, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-default]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "2": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `str` - serialized value may not be as expected [input_value=2, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-literal-int]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"2\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-literal-int]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "2": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-literal-mixed]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"2\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-literal-mixed]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "2": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-literal-str]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"2\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-literal-str]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "2": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-model-fields]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"2\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `general-fields` - serialized value may not be as expected [input_value=2, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-model-fields]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "2": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `general-fields` - serialized value may not be as expected [input_value=2, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-nullable]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"2\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-nullable]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "2": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-tagged-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"2\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value=2, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-tagged-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "2": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value=2, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-typed-dict]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"2\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `typed-dict` - serialized value may not be as expected [input_value=2, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-typed-dict]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "2": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `typed-dict` - serialized value may not be as expected [input_value=2, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"2\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[2-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[2-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "2": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-default]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"3\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `str` - serialized value may not be as expected [input_value=3, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-default]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "3": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `str` - serialized value may not be as expected [input_value=3, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-literal-int]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"3\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-literal-int]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "3": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-literal-mixed]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"3\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-literal-mixed]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "3": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-literal-str]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"3\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-literal-str]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "3": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-model-fields]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"3\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `general-fields` - serialized value may not be as expected [input_value=3, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-model-fields]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "3": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `general-fields` - serialized value may not be as expected [input_value=3, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-nullable]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"3\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-nullable]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "3": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-tagged-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"3\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value=3, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-tagged-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "3": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value=3, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-typed-dict]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"3\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `typed-dict` - serialized value may not be as expected [input_value=3, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-typed-dict]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "3": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `typed-dict` - serialized value may not be as expected [input_value=3, input_type=int])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"3\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[3-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[3-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "3": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-default]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"None\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-default]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "None": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-literal-int]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"None\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-literal-int]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "None": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-literal-mixed]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"None\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-literal-mixed]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "None": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-literal-str]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"None\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-literal-str]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "None": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-model-fields]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "exception": {
+    "type": "PydanticSerializationError",
+    "message": "Error serializing to JSON: TypeError: `fields` not valid as object key"
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-model-fields]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "exception": {
+    "type": "TypeError",
+    "message": "`fields` not valid as object key"
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-nullable]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"None\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-nullable]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "None": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-tagged-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"None\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value=None, input_type=NoneType])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-tagged-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "None": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value=None, input_type=NoneType])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-typed-dict]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "exception": {
+    "type": "PydanticSerializationError",
+    "message": "Error serializing to JSON: TypeError: `typed-dict` not valid as object key"
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-typed-dict]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "exception": {
+    "type": "TypeError",
+    "message": "`typed-dict` not valid as object key"
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"None\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[None-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[None-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     null,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "None": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-default]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"true\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `str` - serialized value may not be as expected [input_value=True, input_type=bool])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-default]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-default]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "default",
+    "schema": {
+     "type": "str"
+    },
+    "default": "x"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "true": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `str` - serialized value may not be as expected [input_value=True, input_type=bool])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-literal-int]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"true\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-literal-int]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-literal-int]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     1,
+     2
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "true": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-literal-mixed]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"true\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-literal-mixed]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-literal-mixed]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     1,
+     null,
+     true
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "true": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-literal-str]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"true\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-literal-str]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-literal-str]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "literal",
+    "expected": [
+     "a",
+     "b"
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "true": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-model-fields]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"true\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `general-fields` - serialized value may not be as expected [input_value=True, input_type=bool])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-model-fields]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-model-fields]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "model-fields",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "true": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `general-fields` - serialized value may not be as expected [input_value=True, input_type=bool])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-nullable]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"True\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-nullable]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-nullable]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "nullable",
+    "schema": {
+     "type": "int"
+    }
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "True": 0
+   }
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-tagged-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"True\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value=True, input_type=bool])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-tagged-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-tagged-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "tagged-union",
+    "choices": {
+     "a": {
+      "type": "str"
+     },
+     "b": {
+      "type": "int"
+     }
+    },
+    "discriminator": "kind"
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "True": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Defaulting to left to right union serialization - failed to get discriminator value for tagged union serialization [input_value=True, input_type=bool])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-typed-dict]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"true\":0}",
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `typed-dict` - serialized value may not be as expected [input_value=True, input_type=bool])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-typed-dict]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-typed-dict]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "typed-dict",
+    "fields": {}
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "true": 0
+   },
+   "warnings": [
+    "Pydantic serializer warnings:\n  PydanticSerializationUnexpectedValue(Expected `typed-dict` - serialized value may not be as expected [input_value=True, input_type=bool])"
+   ]
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-union]#0",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_json",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {},
+  "expected": {
+   "json": "{\"True\":0}"
+  }
+ },
+ {
+  "id": "cases/test_serializer_keys.py::test_dict_keys[True-union]#1",
+  "test": "cases/test_serializer_keys.py::test_dict_keys[True-union]",
+  "schema": {
+   "type": "dict",
+   "keys_schema": {
+    "type": "union",
+    "choices": [
+     {
+      "type": "int"
+     },
+     {
+      "type": "str"
+     }
+    ]
+   },
+   "values_schema": {
+    "type": "int"
+   }
+  },
+  "config": null,
+  "mode": "to_python",
+  "input": {
+   "$dict": [
+    [
+     true,
+     0
+    ]
+   ]
+  },
+  "options": {
+   "mode": "json"
+  },
+  "expected": {
+   "output": {
+    "True": 0
+   }
+  }
+ }
+]
