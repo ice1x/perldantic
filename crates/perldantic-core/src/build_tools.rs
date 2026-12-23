@@ -18,97 +18,155 @@ pub(crate) use schema_err;
 
 /// A Rust type that can be read from a schema value.
 pub(crate) trait FromSchemaValue: Sized {
-    /// How the expected type is described in error messages.
-    const EXPECTED: &'static str;
     fn from_schema_value(value: &Value) -> Option<Self>;
+    /// The error pyo3 raises when extracting this type from `value` fails, which upstream
+    /// reports as it is.
+    fn type_error(value: &Value) -> CoreError;
+}
+
+/// pyo3's error for a value that is not an instance of the Python type `name`.
+fn not_an_instance(value: &Value, name: &str) -> CoreError {
+    CoreError::Type(match value {
+        Value::None => format!("'None' is not an instance of '{name}'"),
+        other => format!(
+            "'{}' object is not an instance of '{name}'",
+            other.type_name()
+        ),
+    })
+}
+
+/// pyo3's error for a value that is not an integer, or one out of range of a C long.
+fn not_an_integer(value: &Value, too_big: &str) -> CoreError {
+    match value {
+        Value::BigInt(_) => CoreError::Overflow(too_big.to_owned()),
+        other => CoreError::Type(format!(
+            "'{}' object cannot be interpreted as an integer",
+            other.type_name()
+        )),
+    }
 }
 
 impl FromSchemaValue for bool {
-    const EXPECTED: &'static str = "a bool";
     fn from_schema_value(value: &Value) -> Option<Self> {
         match value {
             Value::Bool(b) => Some(*b),
             _ => None,
         }
     }
+
+    fn type_error(value: &Value) -> CoreError {
+        not_an_instance(value, "bool")
+    }
 }
 
 impl FromSchemaValue for String {
-    const EXPECTED: &'static str = "a string";
     fn from_schema_value(value: &Value) -> Option<Self> {
         match value {
             Value::Str(s) => Some(s.clone()),
             _ => None,
         }
     }
+
+    fn type_error(value: &Value) -> CoreError {
+        not_an_instance(value, "str")
+    }
 }
 
+/// Python's `bool` is an `int`.
 impl FromSchemaValue for i64 {
-    const EXPECTED: &'static str = "an int";
     fn from_schema_value(value: &Value) -> Option<Self> {
         match value {
             Value::Int(i) => Some(*i),
+            Value::Bool(b) => Some(i64::from(*b)),
             _ => None,
         }
+    }
+
+    fn type_error(value: &Value) -> CoreError {
+        not_an_integer(value, "Python int too large to convert to C long")
     }
 }
 
 impl FromSchemaValue for usize {
-    const EXPECTED: &'static str = "a non-negative int";
     fn from_schema_value(value: &Value) -> Option<Self> {
         match value {
             Value::Int(i) => usize::try_from(*i).ok(),
+            Value::Bool(b) => Some(usize::from(*b)),
             _ => None,
+        }
+    }
+
+    fn type_error(value: &Value) -> CoreError {
+        match value {
+            Value::Int(_) => CoreError::Overflow("can't convert negative int to unsigned".into()),
+            other => not_an_integer(other, "int too big to convert"),
         }
     }
 }
 
 impl FromSchemaValue for f64 {
-    const EXPECTED: &'static str = "a number";
     fn from_schema_value(value: &Value) -> Option<Self> {
         match value {
             Value::Float(f) => Some(*f),
             Value::Int(i) => Some(*i as f64),
+            Value::Bool(b) => Some(f64::from(u8::from(*b))),
             _ => None,
         }
+    }
+
+    fn type_error(value: &Value) -> CoreError {
+        CoreError::Type(format!("must be real number, not {}", value.type_name()))
     }
 }
 
 impl FromSchemaValue for Value {
-    const EXPECTED: &'static str = "any value";
     fn from_schema_value(value: &Value) -> Option<Self> {
         Some(value.clone())
+    }
+
+    fn type_error(_: &Value) -> CoreError {
+        unreachable!("any value is a value")
     }
 }
 
 impl FromSchemaValue for Dict {
-    const EXPECTED: &'static str = "a dict";
     fn from_schema_value(value: &Value) -> Option<Self> {
         match value {
             Value::Dict(d) => Some(d.clone()),
             _ => None,
         }
     }
+
+    fn type_error(value: &Value) -> CoreError {
+        not_an_instance(value, "dict")
+    }
 }
 
+/// Upstream takes no tuples here; the port takes them too, as Perl knows only arrays.
 impl FromSchemaValue for Vec<Value> {
-    const EXPECTED: &'static str = "a list";
     fn from_schema_value(value: &Value) -> Option<Self> {
         match value {
             Value::List(items) | Value::Tuple(items) => Some(items.clone()),
             _ => None,
         }
     }
+
+    fn type_error(value: &Value) -> CoreError {
+        not_an_instance(value, "list")
+    }
 }
 
 /// `None` in the schema reads as `Some(None)`: the key is present but explicitly unset.
 impl<T: FromSchemaValue> FromSchemaValue for Option<T> {
-    const EXPECTED: &'static str = T::EXPECTED;
     fn from_schema_value(value: &Value) -> Option<Self> {
         match value {
             Value::None => Some(None),
             other => T::from_schema_value(other).map(Some),
         }
+    }
+
+    fn type_error(value: &Value) -> CoreError {
+        T::type_error(value)
     }
 }
 
@@ -118,24 +176,18 @@ pub(crate) trait SchemaDict {
     fn get_as_req<T: FromSchemaValue>(&self, key: &str) -> CoreResult<T>;
 }
 
-fn extract<T: FromSchemaValue>(key: &str, value: &Value) -> CoreResult<T> {
-    T::from_schema_value(value).ok_or_else(|| {
-        CoreError::Type(format!(
-            "'{key}' should be {}, got {}",
-            T::EXPECTED,
-            value.type_name()
-        ))
-    })
+fn extract<T: FromSchemaValue>(value: &Value) -> CoreResult<T> {
+    T::from_schema_value(value).ok_or_else(|| T::type_error(value))
 }
 
 impl SchemaDict for Dict {
     fn get_as<T: FromSchemaValue>(&self, key: &str) -> CoreResult<Option<T>> {
-        self.get_str(key).map(|v| extract(key, v)).transpose()
+        self.get_str(key).map(extract).transpose()
     }
 
     fn get_as_req<T: FromSchemaValue>(&self, key: &str) -> CoreResult<T> {
         match self.get_str(key) {
-            Some(v) => extract(key, v),
+            Some(v) => extract(v),
             None => Err(CoreError::Key(key.to_owned())),
         }
     }
@@ -260,11 +312,11 @@ mod tests {
         let schema = dict(r#"{"strict": "yes", "max_length": -1}"#);
         assert_eq!(
             schema.get_as::<bool>("strict").unwrap_err(),
-            CoreError::Type("'strict' should be a bool, got str".into())
+            CoreError::Type("'str' object is not an instance of 'bool'".into())
         );
         assert_eq!(
             schema.get_as::<usize>("max_length").unwrap_err(),
-            CoreError::Type("'max_length' should be a non-negative int, got int".into())
+            CoreError::Overflow("can't convert negative int to unsigned".into())
         );
     }
 
