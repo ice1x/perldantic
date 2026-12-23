@@ -32,6 +32,9 @@ pub enum CoreError {
     /// called outside a model.
     #[error("{0}")]
     Runtime(String),
+    /// Upstream `OverflowError`: a number out of the range it must fit, e.g. a negative index.
+    #[error("{0}")]
+    Overflow(String),
     /// An exception raised by a host function (e.g. a validator) that is not a validation
     /// failure; the host raises it again unchanged, as Python propagates it.
     #[error("{0}")]
@@ -48,6 +51,7 @@ pub enum CoreErrorKind {
     Schema,
     Internal,
     Runtime,
+    Overflow,
     Host,
 }
 
@@ -62,6 +66,7 @@ impl CoreErrorKind {
             Self::Schema => "SchemaError",
             Self::Internal => "InternalError",
             Self::Runtime => "RuntimeError",
+            Self::Overflow => "OverflowError",
             // the host's own exception; it has no pydantic-core class
             Self::Host => "HostException",
         }
@@ -78,6 +83,7 @@ impl CoreError {
             Self::Schema(_) => CoreErrorKind::Schema,
             Self::Internal(_) => CoreErrorKind::Internal,
             Self::Runtime(_) => CoreErrorKind::Runtime,
+            Self::Overflow(_) => CoreErrorKind::Overflow,
             Self::Host(_) => CoreErrorKind::Host,
         }
     }
@@ -90,7 +96,8 @@ impl CoreError {
             | Self::UnicodeDecode(m)
             | Self::Schema(m)
             | Self::Internal(m)
-            | Self::Runtime(m) => m,
+            | Self::Runtime(m)
+            | Self::Overflow(m) => m,
             Self::Host(exception) => exception.message(),
         }
     }
