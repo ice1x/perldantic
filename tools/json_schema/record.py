@@ -14,6 +14,7 @@ Schemas and outputs use the conformance value encoding (`conformance.encoding`);
 
 from __future__ import annotations
 
+import enum
 import json
 import math
 import sys
@@ -229,6 +230,40 @@ def cases() -> Iterator[tuple[str, Any, dict[str, Any]]]:
         cs.dict_schema(cs.definition_reference_schema('k:1'), cs.int_schema()),
         [cs.str_schema(min_length=2, ref='k:1')],
     ), {}
+
+
+    yield 'tagged_union_alias_paths_multi', cs.tagged_union_schema(
+        {'cat': cat, 'dog': dog}, discriminator=[['x', 'y'], ['kind']]), {'mode': 'serialization'}
+    yield 'tagged_union_alias_paths_absent', cs.tagged_union_schema(
+        {'cat': cat, 'dog': dog}, discriminator=[['nope'], ['other']]), {}
+    tree = cs.definitions_schema(cs.definition_reference_schema('t.Tree:10'), [
+        cs.model_schema(model_class('Tree'), cs.model_fields_schema({
+            'kind': f(cs.literal_schema(['tree'])),
+            'next': f(cs.nullable_schema(cs.tagged_union_schema(
+                {'tree': cs.definition_reference_schema('t.Tree:10'), 'leaf': cs.model_schema(
+                    model_class('Leaf'), cs.model_fields_schema({'kind': f(cs.literal_schema(['leaf']))}),
+                    ref='t.Leaf:11')},
+                discriminator=[['kind'], ['type']]))),
+        }), ref='t.Tree:10'),
+    ])
+    yield 'tagged_union_recursive_alias_paths', tree, {}
+    yield 'recursive_model_http_ref_template', node, {'ref_template': 'https://example.com/{model}.json'}
+
+    class Flag(enum.Enum):
+        ON = True
+        NOTHING = None
+    yield 'enum_bool_and_none', cs.enum_schema(Flag, list(Flag)), {}
+    yield 'enum_bools', cs.enum_schema(Flag, [Flag.ON]), {}
+
+    yield 'primitive_type_array_nested', cs.union_schema([
+        cs.nullable_schema(cs.int_schema()), cs.str_schema(),
+    ]), {'union_format': 'primitive_type_array'}
+    yield 'alias_path_then_name', cs.model_schema(model_class('Paths'), cs.model_fields_schema({
+        'a': f(cs.int_schema(), validation_alias=[['n', 0], ['nk']]),
+        'b': f(cs.int_schema(), validation_alias=[['n', 0]]),
+    })), {}
+    yield 'model_serializer_schema', cs.int_schema(serialization=cs.model_ser_schema(
+        model_class('Ser'), cs.model_fields_schema({'z': f(cs.str_schema())}))), {'mode': 'serialization'}
 
 
 def record(generate: Generate = pydantic_generate) -> list[dict[str, Any]]:

@@ -372,3 +372,63 @@ fn http_references_are_left_alone() {
             .unwrap()
     );
 }
+
+/// What pydantic generates when a choice or definition has no JSON Schema (recorded with a
+/// `callable` schema; `is-instance` errors name the class differently, divergence #13).
+#[test]
+fn choices_without_a_json_schema_are_left_out() {
+    let json = |s: &str| Value::from_json(s).unwrap();
+    let instance = r#"{"type": "is-instance", "cls": "Thing"}"#;
+    assert_eq!(
+        generate(&format!(
+            r#"{{"type": "union", "choices": [{{"type": "int"}}, {instance}]}}"#
+        ))
+        .unwrap(),
+        json(r#"{"type": "integer"}"#)
+    );
+    assert_eq!(
+        generate(&format!(
+            r#"{{"type": "tagged-union", "choices": {{"a": {{"type": "int"}}, "b": {instance}}}, "discriminator": "k"}}"#
+        ))
+        .unwrap(),
+        json(
+            r#"{"discriminator": {"mapping": {"a": {"type": "integer"}}, "propertyName": "k"}, "oneOf": [{"type": "integer"}]}"#
+        )
+    );
+    let definitions = |schema: &str| {
+        format!(
+            r#"{{"type": "definitions", "schema": {schema}, "definitions": [{{"type": "is-instance", "cls": "Thing", "ref": "c:1"}}]}}"#
+        )
+    };
+    assert_eq!(
+        generate(&definitions(r#"{"type": "int"}"#)).unwrap(),
+        json(r#"{"type": "integer"}"#),
+        "an unused definition does not matter"
+    );
+    for used in [
+        r#"{"type": "list", "items_schema": {"type": "definition-ref", "schema_ref": "c:1"}}"#,
+        r#"{"type": "union", "choices": [{"type": "int"}, {"type": "definition-ref", "schema_ref": "c:1"}]}"#,
+    ] {
+        let (kind, message) = generate(&definitions(used)).unwrap_err();
+        assert_eq!(kind, "PydanticInvalidForJsonSchema", "{used}");
+        assert!(
+            message.starts_with("Cannot generate a JsonSchema for core_schema.IsInstanceSchema"),
+            "{message}"
+        );
+    }
+}
+
+#[test]
+fn schemas_missing_what_they_need_are_errors() {
+    assert_eq!(
+        generate(r#"{"type": "nullable"}"#).unwrap_err(),
+        ("KeyError".to_owned(), "'schema'".to_owned())
+    );
+    assert_eq!(
+        generate(r#"{"type": "chain", "steps": []}"#).unwrap_err(),
+        (
+            "SchemaError".to_owned(),
+            "`chain` schemas need steps".to_owned()
+        )
+    );
+}
