@@ -159,3 +159,51 @@ fn serializer_schemas() {
         "OK"
     );
 }
+
+/// Values the schema or config holds of the wrong type, read through `Option` or as text.
+#[test]
+fn optional_values_and_text() {
+    let config_error =
+        |schema: &str, config: &str| match SchemaValidator::new(&j(schema), Some(&j(config))) {
+            Ok(_) => "OK".to_owned(),
+            Err(e) => e.to_string(),
+        };
+    for (schema, message) in [
+        (
+            r#"{"type": "int", "strict": null}"#,
+            "Error building \"int\" validator:\n  TypeError: 'None' is not an instance of 'bool'",
+        ),
+        (
+            r#"{"type": "str", "pattern": "a", "regex_engine": 5}"#,
+            "Error building \"str\" validator:\n  TypeError: 'int' object is not an instance of 'str'",
+        ),
+        // Python's bool is an int
+        (
+            r#"{"type": "datetime", "now_op": "past", "now_utc_offset": true}"#,
+            "OK",
+        ),
+    ] {
+        assert_eq!(validator_error(schema), message, "{schema}");
+    }
+    for (config, message) in [
+        (
+            r#"{"strict": null}"#,
+            "Error building \"int\" validator:\n  TypeError: 'None' is not an instance of 'bool'",
+        ),
+        // pydantic-core takes it and panics when it formats an error (docs/DIVERGENCES.md #11)
+        (
+            r#"{"title": 5}"#,
+            "'int' object is not an instance of 'str'",
+        ),
+    ] {
+        assert_eq!(
+            config_error(r#"{"type": "int"}"#, config),
+            message,
+            "{config}"
+        );
+    }
+    assert_eq!(
+        config_error(r#"{"type": "str"}"#, r#"{"str_max_length": null}"#),
+        "Error building \"str\" validator:\n  TypeError: 'NoneType' object cannot be interpreted as an integer"
+    );
+}
