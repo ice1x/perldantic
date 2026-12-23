@@ -444,6 +444,7 @@ pub unsafe extern "C" fn pd_serializer_handler_call(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::ptr;
 
     fn bad(reply: &str) -> String {
         match parse_reply(reply) {
@@ -636,5 +637,100 @@ mod tests {
             handler_envelope(Err(HostError::Value("bad".into()))),
             r#"{"error":{"type":"InternalError","message":"unexpected handler failure: ValueError: bad"}}"#
         );
+    }
+
+    /// The envelope a C entry point returned, released.
+    fn envelope(text: *mut c_char) -> String {
+        // SAFETY: an envelope from this crate, released once.
+        let out = unsafe { CStr::from_ptr(text) }
+            .to_string_lossy()
+            .into_owned();
+        unsafe { crate::pd_string_free(text) };
+        out
+    }
+
+    #[test]
+    fn functions_need_a_registered_callback() {
+        // this test binary never registers one (ffi/tests/callbacks.rs does, in its own)
+        let function = FfiFunction {
+            id: 1,
+            name: "check".into(),
+        };
+        let Err(HostError::Core(CoreError::Internal(message))) = function.invoke("{}") else {
+            panic!("an internal error");
+        };
+        assert_eq!(
+            message,
+            "cannot call host function `check`: no host callback is registered"
+        );
+    }
+
+    #[test]
+    fn replies_to_nothing_are_ignored() {
+        let mut reply = PdReply(None);
+        // SAFETY: null pointers are what is tested; the reply slot outlives the calls.
+        unsafe {
+            pd_host_reply(ptr::null_mut(), c"1".as_ptr());
+            pd_host_reply(&raw mut reply, ptr::null());
+        }
+        assert_eq!(reply.0, None);
+    }
+
+    #[test]
+    fn handler_calls_check_their_arguments() {
+        // SAFETY: NUL-terminated strings; a null handler is what is tested.
+        unsafe {
+            assert_eq!(
+                envelope(pd_validator_handler_call(
+                    ptr::null_mut(),
+                    c"1".as_ptr(),
+                    c"1.5".as_ptr()
+                )),
+                crate::core_error(&CoreError::Type(
+                    "outer_location should be a string or an integer, got float".into()
+                ))
+            );
+            for location in [ptr::null(), c"0".as_ptr(), c"\"a\"".as_ptr()] {
+                assert_eq!(
+                    envelope(pd_validator_handler_call(
+                        ptr::null_mut(),
+                        c"1".as_ptr(),
+                        location
+                    )),
+                    crate::internal_error("`handler` is a null pointer")
+                );
+            }
+            assert_eq!(
+                envelope(pd_serializer_handler_call(
+                    ptr::null_mut(),
+                    c"1".as_ptr(),
+                    ptr::null()
+                )),
+                crate::internal_error("`handler` is a null pointer")
+            );
+        }
+    }
+
+    #[test]
+    fn serialization_info_says_whether_aliases_are_used() {
+        let info = |by_alias| SerializationInfo {
+            include: None,
+            exclude: None,
+            context: None,
+            mode: perldantic_core::SerMode::Python,
+            by_alias,
+            exclude_unset: false,
+            exclude_defaults: false,
+            exclude_none: false,
+            exclude_computed_fields: false,
+            round_trip: false,
+            serialize_as_any: false,
+            field_name: None,
+        };
+        for (by_alias, json) in [(Some(true), "true"), (Some(false), "false"), (None, "null")] {
+            let mut out = String::new();
+            push_serialization_info(Some(&info(by_alias)), &mut out);
+            assert!(out.contains(&format!("\"by_alias\":{json}")), "{out}");
+        }
     }
 }
