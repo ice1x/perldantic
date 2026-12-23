@@ -24,7 +24,8 @@ missed when Devel::Cover is not installed.
 
 The run needs `cargo-llvm-cov`, the `llvm-tools` rustup component, and the distribution's build
 dependencies. It measures Perl only when Devel::Cover is installed. The *Coverage* job in
-`.github/workflows/ci.yml` runs it on every change and keeps the reports as an artifact.
+`.github/workflows/ci.yml` runs it on every change with both targets set, fails when either is
+missed, and keeps the reports as an artifact.
 
 `tools/measure/coverage.py` works in a scratch copy of the working tree, so an instrumented build
 never mixes with a normal one. There it:
