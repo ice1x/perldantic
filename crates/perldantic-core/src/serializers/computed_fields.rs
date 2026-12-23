@@ -70,6 +70,9 @@ impl ComputedFields {
             &mut SerializationState,
         ) -> Result<(), E>,
     ) -> Result<(), E> {
+        if state.extra.round_trip {
+            return Ok(());
+        }
         for field in &self.0 {
             let key = Value::Str(field.property_name.clone());
             let Some(next_include_exclude) = filter.key_filter(&key, state)? else {

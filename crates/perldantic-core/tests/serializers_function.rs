@@ -159,8 +159,9 @@ fn info_describes_the_call() {
             panic!("expected info without a model");
         };
         let context = info.context.map_or("None".to_owned(), |c| c.repr());
+        let round_trip = if info.round_trip { ":round_trip" } else { "" };
         Ok(Value::Str(format!(
-            "{}:{}:{context}",
+            "{}:{}:{context}{round_trip}",
             value.repr(),
             info.mode
         )))
@@ -190,6 +191,14 @@ fn info_describes_the_call() {
     assert_eq!(
         s.to_python(&Value::Int(3), &json_mode).unwrap().output,
         Value::from("3:json:None")
+    );
+    let round_trip = SerializeOptions {
+        round_trip: true,
+        ..SerializeOptions::default()
+    };
+    assert_eq!(
+        s.to_python(&Value::Int(4), &round_trip).unwrap().output,
+        Value::from("4:python:None:round_trip")
     );
 }
 

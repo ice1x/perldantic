@@ -188,6 +188,7 @@ pub(crate) struct Extra {
     pub exclude_none: bool,
     pub serialize_unknown: bool,
     pub serialize_as_any: bool,
+    pub round_trip: bool,
     pub input_type: InputType,
     /// Context passed to serializer functions.
     pub context: Option<Value>,

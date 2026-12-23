@@ -299,3 +299,24 @@ fn getter_errors_are_reported_by_their_kind() {
         );
     }
 }
+
+#[test]
+fn round_trip_leaves_computed_fields_out() {
+    // pydantic-core 2.49: {'a': 1} with round_trip=True, {'a': 1, 'c': 5} without
+    let s = SchemaSerializer::new(&rectangle_schema(vec![computed("area", area(), &[])]), None)
+        .unwrap();
+    let round_trip = SerializeOptions {
+        round_trip: true,
+        ..SerializeOptions::default()
+    };
+    assert_eq!(
+        s.to_python(&rectangle(2, 3), &round_trip).unwrap().output,
+        j(r#"{"width": 2, "height": 3}"#)
+    );
+    assert_eq!(
+        s.to_json(&rectangle(2, 3), &round_trip, &JsonOptions::default())
+            .unwrap()
+            .output,
+        r#"{"width":2,"height":3}"#
+    );
+}
