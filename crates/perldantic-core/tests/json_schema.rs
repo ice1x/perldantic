@@ -325,19 +325,6 @@ fn schemas_that_cannot_be_described_yet_are_errors() {
             "JSON Schema generation for `complex` schemas is not supported yet".to_owned()
         )
     );
-    // Upstream's callables need host callbacks.
-    assert_eq!(
-        generate(r#"{"type": "int", "metadata": {"pydantic_js_functions": ["f"]}}"#)
-            .unwrap_err()
-            .1,
-        "`pydantic_js_functions` are not supported yet: host callbacks are not implemented"
-    );
-    assert_eq!(
-        generate(r#"{"type": "int", "metadata": {"pydantic_js_extra": "f"}}"#)
-            .unwrap_err()
-            .0,
-        "SchemaError"
-    );
 }
 
 #[test]

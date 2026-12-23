@@ -322,7 +322,8 @@ not changed keeps its digits.
 names: `title`, `strict`, `extra` (`allow`, `ignore` or `forbid`), `str_strip_whitespace`,
 `str_to_lower`, `str_to_upper`, `str_min_length`, `str_max_length`, `validate_by_name`,
 `validate_by_alias`, `serialize_by_alias`, `revalidate_instances`, `validate_default`,
-`url_preserve_empty_path` and `json_schema_extra` (a hash). `populate_by_name` is
+`url_preserve_empty_path` and `json_schema_extra` (a hash, or a function that changes the JSON
+Schema in place and gets the class as second argument). `populate_by_name` is
 `validate_by_name`. One setting is Perl's own: `temporal_class` (`Perldantic`, `DateTime` or
 `Time::Moment`) picks the classes dates and times validate into.
 
@@ -375,6 +376,42 @@ my $data = $p->model_dump(exclude_undef => 1);             # {x => 1}
 my @set = $p->model_fields_set;                            # ('x', 'y')
 my $moved = $p->model_copy(update => {x => 5});
 say JSON::PP->new->canonical->encode(Point->model_json_schema);
+```
+
+A model's JSON Schema takes pydantic's hooks: `json_schema_extra` in `model_config` (a hash, or
+a function), and a class method `__get_pydantic_json_schema__` whose handler is a code
+reference with `resolve_ref_schema` and `mode` methods
+([Perldantic::GetJsonSchemaHandler](../lib/Perldantic/GetJsonSchemaHandler.pm)):
+
+```python
+class Ticket(BaseModel):
+    model_config = ConfigDict(json_schema_extra=lambda schema, cls: schema.update(x_kind=cls.__name__))
+    title: str
+
+    @classmethod
+    def __get_pydantic_json_schema__(cls, core_schema, handler):
+        schema = handler.resolve_ref_schema(handler(core_schema))
+        schema['examples'] = [{'title': 'Crash on save'}]
+        return schema
+```
+
+```perl
+package Ticket;
+use Perldantic;
+
+has title => (is => 'ro', isa => Str, required => 1);
+
+model_config json_schema_extra => sub ($schema, $class) { $schema->{x_kind} = $class };
+
+sub __get_pydantic_json_schema__ ($class, $core_schema, $handler) {
+    my $schema = $handler->resolve_ref_schema($handler->($core_schema));
+    $schema->{examples} = [{title => 'Crash on save'}];
+    return $schema;
+}
+
+package main;
+my $schema = Ticket->model_json_schema;     # {..., examples => [...], x_kind => 'Ticket'}
+die 'hooks did not run' if $schema->{x_kind} ne 'Ticket' || !$schema->{examples};
 ```
 
 ## TypeAdapter
@@ -628,7 +665,8 @@ These pydantic features have no Perldantic counterpart yet:
 - enum member aliases (two names for one value) and `use_enum_values`;
 - `SecretStr`, `EmailStr` and other types from `pydantic.networks` and `pydantic.types` beyond
   those listed above (a `pattern` constraint or a Type::Tiny constraint covers most of them);
-- `json_schema_extra` functions and custom `GenerateJsonSchema` classes;
+- custom `GenerateJsonSchema` classes, `model_title_generator`, and `Field(json_schema_extra=...)`
+  (fields take no JSON Schema annotations yet);
 - the Moo `has` options `coerce`, `handles`, `weak_ref`, `reader` and `writer`.
 
 Python-only core types (`complex`, `fraction`, `named-tuple`, `dataclass`, `deque`, ...) are

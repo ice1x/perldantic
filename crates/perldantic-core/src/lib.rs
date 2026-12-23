@@ -28,8 +28,8 @@ pub use errors::{
     ToErrorValue, ValError, ValLineError, ValResult, ValidationError,
 };
 pub use host::{
-    Function, HostCall, HostError, HostException, HostFunction, SerializationInfo,
-    SerializerHandler, ValidationInfo, ValidatorHandler,
+    Function, HostCall, HostError, HostException, HostFunction, JsonSchemaHandler,
+    SerializationInfo, SerializerHandler, ValidationInfo, ValidatorHandler,
 };
 pub use input::{HostData, HostInput, HostKind, InputType};
 pub use jiter::PartialMode;

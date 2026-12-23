@@ -923,7 +923,7 @@ pub unsafe extern "C" fn pd_json_schema(
         };
         let options = options::json_schema_options(&options).map_err(|e| core_error(&e))?;
         let generated = generate_json_schema(&schema, config.as_ref(), &options)
-            .map_err(|e| error_envelope(e.python_name(), &e.to_string()))?;
+            .map_err(|e| host::json_schema_error(&e))?;
         let warnings = Value::List(generated.warnings.into_iter().map(Value::Str).collect());
         Ok(format!(
             "{{\"ok\":{},\"warnings\":{}}}",

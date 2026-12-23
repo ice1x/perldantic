@@ -4,8 +4,10 @@
 //! The output is a JSON Schema (Draft 2020-12) as a `Value`, with pydantic's key order. As in
 //! pydantic, configuration only comes from `model` schemas: pydantic reads the model class's
 //! `model_config`, the port reads the model schema's `config` (docs/DIVERGENCES.md #15).
-//! Class docstrings and the Python callables pydantic accepts (`json_schema_extra` functions,
-//! `pydantic_js_functions`, `model_title_generator`) have no equivalent here.
+//! Class docstrings and `model_title_generator` have no equivalent here; the functions pydantic
+//! calls while generating (`pydantic_js_functions`, `pydantic_js_annotation_functions` and
+//! `json_schema_extra` functions) are host functions ([`HostCall::JsonSchema`],
+//! [`HostCall::JsonSchemaExtra`]).
 
 mod refs;
 
@@ -14,6 +16,7 @@ use std::fmt;
 
 use crate::build_tools::SchemaDict;
 use crate::core_error::CoreError;
+use crate::host::{Function, HostCall, HostError, JsonSchemaHandler};
 use crate::input::Input;
 use crate::serializers::{SchemaSerializer, SerMode, SerializeError, SerializeOptions};
 use crate::validators::as_dict;
@@ -206,6 +209,89 @@ fn truthy(value: Option<&Value>) -> bool {
         Some(Value::List(items) | Value::Tuple(items) | Value::Set(items)) => !items.is_empty(),
         Some(Value::Dict(d)) => !d.is_empty(),
         Some(_) => true,
+    }
+}
+
+/// The JSON Schema functions of a schema's metadata, innermost first: `pydantic_js_functions`,
+/// then `pydantic_js_annotation_functions` (flagged `true`).
+fn js_functions(metadata: Option<&Dict>) -> JsResult<Vec<(Function, bool)>> {
+    let mut functions = Vec::new();
+    for (key, annotation) in [
+        ("pydantic_js_functions", false),
+        ("pydantic_js_annotation_functions", true),
+    ] {
+        match metadata.and_then(|m| m.get_str(key)) {
+            None => {}
+            Some(Value::List(items) | Value::Tuple(items)) => {
+                for item in items {
+                    let Value::Function(function) = item else {
+                        return Err(CoreError::Type(format!(
+                            "'{}' object is not callable",
+                            item.type_name()
+                        ))
+                        .into());
+                    };
+                    functions.push((function.clone(), annotation));
+                }
+            }
+            Some(other) => {
+                return Err(CoreError::Type(format!(
+                    "'{}' object is not iterable",
+                    other.type_name()
+                ))
+                .into());
+            }
+        }
+    }
+    Ok(functions)
+}
+
+/// Run a `json_schema_extra` function on `json_schema`.
+fn call_extra(function: &Function, json_schema: Dict, class: Option<String>) -> JsResult<Dict> {
+    let call = HostCall::JsonSchemaExtra {
+        json_schema: json_schema.clone(),
+        class,
+    };
+    match function.call(call).map_err(raised)? {
+        Value::Dict(changed) => Ok(changed),
+        Value::None => Ok(json_schema),
+        other => Err(CoreError::Type(format!(
+            "a `json_schema_extra` function must return a dict or None, not '{}'",
+            other.type_name()
+        ))
+        .into()),
+    }
+}
+
+/// What a host function raised while generating, as the generator raises it.
+fn raised(error: HostError) -> JsonSchemaError {
+    match error {
+        HostError::JsonSchema(error) => error,
+        HostError::Serialization(error) => error.into(),
+        other => other.into_core_error().into(),
+    }
+}
+
+/// The handler a JSON Schema function gets: it generates with the functions inside the
+/// calling one.
+struct Handler<'g, 'o, 'm> {
+    generator: &'g mut GenerateJsonSchema<'o>,
+    metadata: Option<&'m Dict>,
+    functions: &'m [(Function, bool)],
+}
+
+impl JsonSchemaHandler for Handler<'_, '_, '_> {
+    fn generate(&mut self, schema: Value) -> JsResult<Value> {
+        self.generator
+            .with_functions(as_dict(&schema)?, self.metadata, self.functions)
+            .map(Value::Dict)
+    }
+
+    fn resolve_ref_schema(&mut self, json_schema: Value) -> JsResult<Value> {
+        match as_dict(&json_schema)?.get_as::<String>("$ref")? {
+            None => Ok(json_schema),
+            Some(json_ref) => self.generator.resolve_ref(&json_ref).map(Value::Dict),
+        }
     }
 }
 
@@ -470,15 +556,78 @@ impl<'o> GenerateJsonSchema<'o> {
             Some(Value::Dict(metadata)) => Some(metadata),
             _ => None,
         };
-        for key in ["pydantic_js_functions", "pydantic_js_annotation_functions"] {
-            if truthy(metadata.and_then(|m| m.get_str(key))) {
-                return Err(CoreError::Schema(format!(
-                    "`{key}` are not supported yet: host callbacks are not implemented"
+        let functions = js_functions(metadata)?;
+        let mut json_schema = self.with_functions(schema, metadata, &functions)?;
+
+        if is_core_schema(schema) {
+            json_schema = self.populate_defs(schema, json_schema)?;
+        }
+        Ok(json_schema)
+    }
+
+    /// The JSON schema of `schema` through the JSON Schema functions of its metadata (upstream
+    /// wraps the handler in one layer per function, the last function outermost).
+    fn with_functions(
+        &mut self,
+        schema: &Dict,
+        metadata: Option<&Dict>,
+        functions: &[(Function, bool)],
+    ) -> JsResult<Dict> {
+        let Some(((function, annotation), inner)) = functions.split_last() else {
+            return self.with_updates(schema, metadata);
+        };
+        let mode = self.mode();
+        let mut handler = Handler {
+            generator: self,
+            metadata,
+            functions: inner,
+        };
+        let call = HostCall::JsonSchema {
+            schema: Value::Dict(schema.clone()),
+            handler: &mut handler,
+            mode,
+        };
+        let json_schema = match function.call(call).map_err(raised)? {
+            Value::Dict(json_schema) => json_schema,
+            other => {
+                return Err(CoreError::Type(format!(
+                    "argument of type '{}' is not iterable",
+                    other.type_name()
                 ))
                 .into());
             }
+        };
+        if *annotation {
+            return Ok(json_schema);
         }
 
+        let mut json_schema = if is_core_schema(schema) {
+            self.populate_defs(schema, json_schema)?
+        } else {
+            json_schema
+        };
+        let Some(json_ref) = json_schema.get_as::<String>("$ref")? else {
+            return Ok(json_schema);
+        };
+        // Keys next to the reference go into the definition, which takes the place of the
+        // reference
+        let mut original = self.resolve_ref(&json_ref)?;
+        json_schema.remove_str("$ref");
+        if !json_schema.is_empty() {
+            for (key, value) in json_schema {
+                original.insert(key, value);
+            }
+            if let Some(defs_ref) = self.json_to_defs_refs.get(&json_ref) {
+                self.definitions
+                    .insert(Value::Str(defs_ref.clone()), Value::Dict(original.clone()));
+            }
+        }
+        Ok(original)
+    }
+
+    /// The core-schema-type-specific JSON schema with the metadata's `pydantic_js_updates`
+    /// and `pydantic_js_extra`.
+    fn with_updates(&mut self, schema: &Dict, metadata: Option<&Dict>) -> JsResult<Dict> {
         let mut json_schema = self.handler(schema)?;
 
         if let Some(Value::Dict(js_updates)) =
@@ -490,7 +639,6 @@ impl<'o> GenerateJsonSchema<'o> {
             }
         }
         match metadata.and_then(|m| m.get_str("pydantic_js_extra")) {
-            None | Some(Value::None) => {}
             Some(Value::Dict(js_extra)) => {
                 if !js_extra.is_empty()
                     && let Value::Dict(js_extra) =
@@ -501,18 +649,19 @@ impl<'o> GenerateJsonSchema<'o> {
                     }
                 }
             }
-            Some(_) => {
-                return Err(CoreError::Schema(
-                    "a callable `pydantic_js_extra` is not supported yet: host callbacks are not implemented".to_owned(),
-                )
-                .into());
+            Some(Value::Function(js_extra)) => {
+                json_schema = call_extra(js_extra, json_schema, None)?;
             }
-        }
-
-        if is_core_schema(schema) {
-            json_schema = self.populate_defs(schema, json_schema)?;
+            // anything else is ignored, as in pydantic
+            _ => {}
         }
         Ok(json_schema)
+    }
+
+    /// The definition a JSON reference points to (upstream `resolve_ref_schema`).
+    fn resolve_ref(&self, json_ref: &str) -> JsResult<Dict> {
+        self.get_schema_from_definitions(json_ref)?
+            .ok_or_else(|| CoreError::Key(json_ref.to_owned()).into())
     }
 
     fn populate_defs(&mut self, core_schema: &Dict, json_schema: Dict) -> JsResult<Dict> {
@@ -1284,6 +1433,10 @@ impl<'o> GenerateJsonSchema<'o> {
                 for (key, value) in extra.iter() {
                     json_schema.insert(key.clone(), value.clone());
                 }
+            }
+            Some(Value::Function(extra)) => {
+                *json_schema =
+                    call_extra(extra, std::mem::take(json_schema), Some(class.to_owned()))?;
             }
             Some(other) => {
                 return Err(CoreError::Value(format!(

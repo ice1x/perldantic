@@ -152,6 +152,7 @@ lib/Perldantic/Call.pm
 lib/Perldantic/Enum.pm
 lib/Perldantic/Error.pm
 lib/Perldantic/FFI.pm
+lib/Perldantic/GetJsonSchemaHandler.pm
 lib/Perldantic/Info.pm
 lib/Perldantic/Model.pm
 lib/Perldantic/Role.pm
@@ -206,6 +207,7 @@ t/41-validate-call.t
 t/42-prebuilt.t
 t/43-moo-moose.t
 t/44-examples.t
+t/45-json-schema-functions.t
 t/conformance.t
 t/lib/Perldantic/Test/CaseJSON.pm
 tests/conformance/perldantic/cases/test_serializer_filter_errors.json
