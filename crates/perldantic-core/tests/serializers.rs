@@ -259,3 +259,72 @@ fn schema_errors() {
         "'utf-8' codec can't decode byte 0xff in position 0: invalid utf-8"
     );
 }
+
+/// The message of a failed serialization, with the kind of a core error.
+fn failure<T>(result: Result<T, SerializeError>) -> String {
+    match result {
+        Err(SerializeError::Serialization(message)) => message,
+        Err(SerializeError::Core(e)) => format!("{}: {e}", e.kind().python_name()),
+        Err(other) => panic!("unexpected {other:?}"),
+        Ok(_) => panic!("expected an error"),
+    }
+}
+
+/// Values inference does not know, and keys JSON cannot have; outcomes from pydantic-core 2.49
+/// (whose class names carry their module).
+#[test]
+fn inference_of_unknown_values_and_keys() {
+    let any = serializer(r#"{"type": "any"}"#);
+    let unknown = Value::ArgsKwargs(Box::new(perldantic_core::ArgsKwargs::new(
+        vec![Value::Int(1)],
+        perldantic_core::Dict::new(),
+    )));
+    let keyed = |key: Value| {
+        let mut dict = perldantic_core::Dict::new();
+        dict.insert(key, Value::Int(1));
+        Value::Dict(dict)
+    };
+    assert_eq!(
+        any.to_python(&unknown, &opts()).unwrap().output,
+        unknown,
+        "python mode keeps it"
+    );
+    let message = "Unable to serialize unknown type: <class 'ArgsKwargs'>";
+    for value in [
+        unknown.clone(),
+        Value::List(vec![unknown.clone()]),
+        keyed(unknown.clone()),
+    ] {
+        assert_eq!(failure(any.to_python(&value, &json_mode())), message);
+    }
+    assert_eq!(
+        failure(any.to_json(&unknown, &opts(), &JsonOptions::default())),
+        message
+    );
+    assert_eq!(
+        failure(any.to_json(&keyed(unknown.clone()), &opts(), &JsonOptions::default())),
+        format!("Error serializing to JSON: PydanticSerializationError: {message}")
+    );
+
+    assert_eq!(to_json(&any, &keyed(Value::None)), r#"{"None":1}"#);
+    // a model that is not frozen is unhashable in Python, so it cannot be a key there
+    let model = Value::Model(std::sync::Arc::new(perldantic_core::Model {
+        class: "Ticket".into(),
+        fields: perldantic_core::Dict::new(),
+        fields_set: Vec::new(),
+        extra: None,
+    }));
+    assert_eq!(
+        failure(any.to_python(&keyed(model), &json_mode())),
+        "TypeError: unhashable type: 'Ticket'"
+    );
+    let set_key = keyed(Value::FrozenSet(vec![Value::Int(1)]));
+    assert_eq!(
+        failure(any.to_python(&set_key, &json_mode())),
+        "TypeError: `frozenset` not valid as object key"
+    );
+    assert_eq!(
+        failure(any.to_json(&set_key, &opts(), &JsonOptions::default())),
+        "Error serializing to JSON: TypeError: `frozenset` not valid as object key"
+    );
+}

@@ -142,7 +142,6 @@ impl SchemaSerializer {
             exclude_unset: options.exclude_unset,
             exclude_defaults: options.exclude_defaults,
             exclude_none: options.exclude_none,
-            serialize_unknown: false,
             serialize_as_any: options.serialize_as_any,
             input_type: options.input_type,
             context: options.context.clone(),
