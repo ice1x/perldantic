@@ -438,6 +438,7 @@ fn serializer_options(json: &Json) -> Result<(SerializeOptions, JsonOptions), Sk
             "exclude_defaults" => opts.exclude_defaults = bool_opt(key, value)?,
             "exclude_none" => opts.exclude_none = bool_opt(key, value)?,
             "serialize_as_any" => opts.serialize_as_any = bool_opt(key, value)?,
+            "round_trip" => opts.round_trip = bool_opt(key, value)?,
             "warnings" => {
                 opts.warnings = match value {
                     Json::Bool(b) => WarningsMode::from(*b),
@@ -448,7 +449,7 @@ fn serializer_options(json: &Json) -> Result<(SerializeOptions, JsonOptions), Sk
                 }
             }
             // Only their defaults are supported (see `SerializeOptions`).
-            "exclude_computed_fields" | "round_trip" if value == &Json::Bool(false) => {}
+            "exclude_computed_fields" if value == &Json::Bool(false) => {}
             "polymorphic_serialization" | "context" if value.is_null() => {}
             "indent" => json_opts.indent = value.as_u64().map(|i| i as usize),
             "ensure_ascii" => json_opts.ensure_ascii = bool_opt(key, value)?,

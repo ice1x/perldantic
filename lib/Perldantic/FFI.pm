@@ -55,7 +55,7 @@ $ffi->attach([pd_serializer_handler_call => '_serializer_handler_call'] => ['opa
 # Options the core takes as booleans; Perl callers pass any truth value.
 my %FLAG = map { $_ => 1 } qw(
     strict from_attributes by_alias by_name exclude_unset exclude_defaults exclude_none
-    serialize_as_any ensure_ascii
+    serialize_as_any round_trip ensure_ascii
 );
 # Options that are a boolean or one of a few words.
 my %FLAG_OR_WORD = (
@@ -572,8 +572,8 @@ Compiles a serializer.
 =item to_perl($value, \%options = undef)
 
 Serializes to Perl data. Options: C<mode>, C<include>, C<exclude>, C<by_alias>,
-C<exclude_unset>, C<exclude_defaults>, C<exclude_none>, C<serialize_as_any>, C<warnings>.
-C<include> and C<exclude> take pydantic's filters in Perl terms: hashes of names with true
+C<exclude_unset>, C<exclude_defaults>, C<exclude_none>, C<serialize_as_any>, C<round_trip>,
+C<warnings>. C<include> and C<exclude> take pydantic's filters in Perl terms: hashes of names with true
 values (integer-like keys are list indices), or arrays of names.
 
 =item to_json($value, \%options = undef)
