@@ -187,11 +187,19 @@ impl Decimal {
         let bits = value.abs().to_bits();
         let raw_exponent = i64::try_from((bits >> 52) & 0x7ff).expect("11 bits");
         let fraction = bits & ((1 << 52) - 1);
-        let (mantissa, exponent) = if raw_exponent == 0 {
+        let (mut mantissa, mut exponent) = if raw_exponent == 0 {
             (fraction, -1074)
         } else {
             (fraction | (1 << 52), raw_exponent - 1075)
         };
+        // the reduced fraction, as Python's `as_integer_ratio()`: 0.5 is 1/2, not 2^52/2^53
+        if mantissa == 0 {
+            exponent = 0;
+        }
+        while exponent < 0 && mantissa % 2 == 0 {
+            mantissa /= 2;
+            exponent += 1;
+        }
         let mantissa = BigUint::from(mantissa);
         Some(if exponent >= 0 {
             Self::finite(negative, mantissa << usize::try_from(exponent).ok()?, 0)
@@ -610,5 +618,60 @@ mod tests {
         assert!(d("-inf").to_f64().is_infinite());
         assert_eq!(d("1.50").digits_info(), Some((3, 1, -2)));
         assert_eq!(d("0E+5").digits_info(), Some((1, 1, 5)));
+    }
+
+    #[test]
+    fn exact_floats_like_python() {
+        let tiny = Decimal::from_f64_exact(5e-324).unwrap().to_string();
+        assert!(tiny.starts_with("4.940656458412465441765687928682213723650598026143247644255856825006755072702087518652998363616359923797965646954457177309266567103559397963987747960107818781263007131903114045278458171678489821036887186360569987307230500063874091535649843873124733972731696151400317153853980741262385655911710266585566867681870395603106249319452715914924553293054565444011274801297099995419319894090804165633245247571478690147267801593552386115501348035264934720193790268107107491703332226844753335720832431936092382893458368060106011506169809753078342277318329247904982524730776375927247874656084778203734469699533647017972677717585125660551199131504891101451037862738167250955837389733598993664809941164205702637090279242767544565229087538682506419718265533447265625E-324"), "{tiny}");
+        assert_eq!(
+            Decimal::from_f64_exact(2f64.powi(60)).unwrap().to_string(),
+            "1152921504606846976"
+        );
+        for (float, text) in [
+            (-0.5, "-0.5"),
+            (
+                0.1,
+                "0.1000000000000000055511151231257827021181583404541015625",
+            ),
+            (1.0, "1"),
+            (3.0, "3"),
+            (1024.0, "1024"),
+            (1e22, "10000000000000000000000"),
+            (
+                2.5e-5,
+                "0.00002500000000000000119804340059648239957823534496128559112548828125",
+            ),
+            (0.0, "0"),
+            (-0.0, "-0"),
+        ] {
+            assert_eq!(
+                Decimal::from_f64_exact(float).unwrap().to_string(),
+                text,
+                "{float}"
+            );
+        }
+        assert!(Decimal::from_f64_exact(f64::INFINITY).is_none());
+        assert!(Decimal::from_f64_exact(f64::NAN).is_none());
+    }
+
+    #[test]
+    fn infinities_compare_and_convert_like_python() {
+        let (inf, neg_inf, one) = (d("Infinity"), d("-Infinity"), d("1"));
+        assert_eq!(inf.py_cmp(&neg_inf), Some(Ordering::Greater));
+        assert_eq!(neg_inf.py_cmp(&inf), Some(Ordering::Less));
+        assert_eq!(inf.py_cmp(&d("Infinity")), Some(Ordering::Equal));
+        assert_eq!(one.py_cmp(&inf), Some(Ordering::Less));
+        assert_eq!(one.py_cmp(&neg_inf), Some(Ordering::Greater));
+        assert_eq!(neg_inf.py_cmp(&one), Some(Ordering::Less));
+        assert!(neg_inf.is_negative() && !inf.is_negative());
+        assert_eq!(neg_inf.to_f64(), f64::NEG_INFINITY);
+        assert_eq!(inf.to_f64(), f64::INFINITY);
+        assert!(d("NaN").to_f64().is_nan());
+        assert_eq!(d("NaN").digits_info(), None);
+        assert_eq!(inf.to_integer(), None);
+        assert_eq!(d("0.000").to_integer(), Some(BigInt::from(0)));
+        assert_eq!(inf.is_multiple_of(&one), None, "infinity is no multiple");
+        assert_eq!(one.is_multiple_of(&d("NaN")), Some(false));
     }
 }
