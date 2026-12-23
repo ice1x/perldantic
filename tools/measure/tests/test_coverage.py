@@ -9,7 +9,7 @@ from faker import Faker
 from measure.coverage import (
     CARGO_TEST,
     _run,
-    below_targets, cargo_cdylib, cargo_test_binaries, cover_table, llvm_totals, main,
+    below_targets, cargo_cdylib, lcov_lines, cargo_test_binaries, cover_table, llvm_totals, main,
     perl_statements, summary_markdown,
 )
 
@@ -196,3 +196,23 @@ def test_targets_must_be_percentages(flag, capsys):
     with pytest.raises(SystemExit):
         main([flag, '101'])
     assert 'between 0 and 100' in capsys.readouterr().err
+
+
+def lcov_record(path, counts):
+    lines = [f'SF:{path}'] + [f'DA:{n},{c}' for n, c in counts] + ['end_of_record']
+    return '\n'.join(lines)
+
+
+def test_lcov_lines_count_each_line_once():
+    path = f'/{fake.word()}/src/lib.rs'
+    text = '\n'.join([
+        'TN:',
+        lcov_record(path, [(1, 3), (2, 0), (3, 1), (4, 0)]),
+        lcov_record(f'/{fake.word()}/src/other.rs', [(10, 0)]),
+    ])
+    assert lcov_lines(text) == {'found': 5, 'hit': 2, 'percent': 40.0}
+
+
+def test_lcov_lines_need_data():
+    with pytest.raises(ValueError):
+        lcov_lines('TN:\n')
