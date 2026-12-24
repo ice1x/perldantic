@@ -130,7 +130,7 @@ fn enum_as_int(input: &Value, member: &EnumMember, strict: bool) -> ValMatch<Eit
     Err(ValError::new(ErrorTypeDefaults::IntType, input))
 }
 
-#[allow(clippy::cast_precision_loss)] // as Python's float(int)
+#[expect(clippy::cast_precision_loss, reason = "as Python's float(int)")]
 fn enum_as_float(input: &Value, member: &EnumMember, strict: bool) -> ValMatch<EitherFloat> {
     match (&member.value, member.mixin) {
         (Value::Str(s), Some(EnumMixin::Str)) if !strict => {

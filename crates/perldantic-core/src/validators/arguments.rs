@@ -17,6 +17,15 @@ use crate::value::{Dict, Value};
 use super::validation_state::ValidationState;
 use super::{BuildValidator, CombinedValidator, Validator, build_validator};
 
+/// How keyword arguments without a parameter of their own are validated.
+#[derive(Debug)]
+enum VarKwargs {
+    /// `uniform`: each one alone, by the `var_kwargs_schema` if there is one.
+    Uniform(Option<Arc<CombinedValidator>>),
+    /// `unpacked-typed-dict`: all of them together, as one dict, by the `var_kwargs_schema`.
+    UnpackedTypedDict(Arc<CombinedValidator>),
+}
+
 #[derive(Debug, PartialEq)]
 enum VarKwargsMode {
     Uniform,
@@ -55,8 +64,7 @@ pub struct ArgumentsValidator {
     parameters: Vec<Parameter>,
     positional_params_count: usize,
     var_args_validator: Option<Arc<CombinedValidator>>,
-    var_kwargs_mode: VarKwargsMode,
-    var_kwargs_validator: Option<Arc<CombinedValidator>>,
+    var_kwargs: VarKwargs,
     loc_by_alias: bool,
     extra: ExtraBehavior,
     validate_by_alias: Option<bool>,
@@ -145,11 +153,17 @@ impl BuildValidator for ArgumentsValidator {
             Some(v) => Some(build_validator(&v, config, definitions)?),
             None => None,
         };
-        if var_kwargs_mode == VarKwargsMode::UnpackedTypedDict && var_kwargs_validator.is_none() {
-            return schema_err!(
-                "`var_kwargs_schema` must be specified when `var_kwargs_mode` is `'unpacked-typed-dict'`"
-            );
-        }
+        let var_kwargs = match (var_kwargs_mode, var_kwargs_validator) {
+            (VarKwargsMode::Uniform, validator) => VarKwargs::Uniform(validator),
+            (VarKwargsMode::UnpackedTypedDict, Some(validator)) => {
+                VarKwargs::UnpackedTypedDict(validator)
+            }
+            (VarKwargsMode::UnpackedTypedDict, None) => {
+                return schema_err!(
+                    "`var_kwargs_schema` must be specified when `var_kwargs_mode` is `'unpacked-typed-dict'`"
+                );
+            }
+        };
         let var_args_validator = match schema.get_as::<Dict>("var_args_schema")? {
             Some(v) => Some(build_validator(&v, config, definitions)?),
             None => None,
@@ -159,8 +173,7 @@ impl BuildValidator for ArgumentsValidator {
             parameters,
             positional_params_count,
             var_args_validator,
-            var_kwargs_mode,
-            var_kwargs_validator,
+            var_kwargs,
             loc_by_alias: config.get_as("loc_by_alias")?.unwrap_or(true),
             extra: ExtraBehavior::from_schema_or_config(schema, config, ExtraBehavior::Forbid)?,
             validate_by_alias: schema_or_config_same(schema, config, "validate_by_alias")?,
@@ -369,8 +382,8 @@ impl Validator for ArgumentsValidator {
                 if used_kwargs.contains(key.as_str()) {
                     continue;
                 }
-                match self.var_kwargs_mode {
-                    VarKwargsMode::Uniform => match &self.var_kwargs_validator {
+                match &self.var_kwargs {
+                    VarKwargs::Uniform(validator) => match validator {
                         Some(validator) => match validator.validate(value.borrow_input(), state) {
                             Ok(value) => {
                                 output_kwargs.insert(Value::Str(key), value);
@@ -392,7 +405,7 @@ impl Validator for ArgumentsValidator {
                             }
                         }
                     },
-                    VarKwargsMode::UnpackedTypedDict => {
+                    VarKwargs::UnpackedTypedDict(_) => {
                         // validated below, as a single dict
                         remaining_kwargs.insert(Value::Str(key), value.borrow_input().to_value());
                     }
@@ -400,11 +413,7 @@ impl Validator for ArgumentsValidator {
             }
         }
 
-        if self.var_kwargs_mode == VarKwargsMode::UnpackedTypedDict {
-            let validator = self
-                .var_kwargs_validator
-                .as_ref()
-                .expect("checked when built");
+        if let VarKwargs::UnpackedTypedDict(validator) = &self.var_kwargs {
             match validator.validate(&Value::Dict(remaining_kwargs), state) {
                 Ok(Value::Dict(validated)) => {
                     for (key, value) in validated {

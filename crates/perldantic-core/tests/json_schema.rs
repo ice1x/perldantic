@@ -10,7 +10,10 @@
 //! warnings.
 
 // The summary on stdout is the point of the upstream runner.
-#![allow(clippy::print_stdout)]
+#![expect(
+    clippy::print_stdout,
+    reason = "the generator run reports the schemas it compared"
+)]
 
 use std::collections::BTreeMap;
 use std::fs;

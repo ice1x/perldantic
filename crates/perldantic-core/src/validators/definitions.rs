@@ -72,8 +72,7 @@ impl Validator for DefinitionRefValidator {
         // results
         state.allow_partial = false.into();
 
-        self.definition.read(|validator| {
-            let validator = validator.expect("definitions are filled before validation");
+        self.definition.read_filled(|validator| {
             // Host data is guarded by identity, as upstream guards Python objects (which can be
             // cyclic); a host value reached again with the same definition is a loop.
             if let Some(id) = input.identity() {
@@ -92,10 +91,8 @@ impl Validator for DefinitionRefValidator {
         outer_loc: Option<impl Into<LocItem>>,
         state: &mut ValidationState<'_>,
     ) -> ValResult<Option<Value>> {
-        self.definition.read(|validator| {
-            let validator = validator.expect("definitions are filled before validation");
-            validator.default_value(outer_loc, state)
-        })
+        self.definition
+            .read_filled(|validator| validator.default_value(outer_loc, state))
     }
 
     fn get_name(&self) -> &str {

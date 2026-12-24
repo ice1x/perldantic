@@ -43,10 +43,10 @@ impl InputType {
     }
 }
 
-impl TryFrom<&str> for InputType {
-    type Error = crate::CoreError;
+impl std::str::FromStr for InputType {
+    type Err = crate::CoreError;
 
-    fn try_from(error_mode: &str) -> Result<Self, Self::Error> {
+    fn from_str(error_mode: &str) -> Result<Self, Self::Err> {
         match error_mode {
             "python" => Ok(Self::Python),
             "json" => Ok(Self::Json),
@@ -73,14 +73,14 @@ mod input_type_tests {
             InputType::String,
             InputType::Perl,
         ] {
-            assert_eq!(InputType::try_from(t.as_str()), Ok(t));
+            assert_eq!(t.as_str().parse::<InputType>(), Ok(t));
         }
     }
 
     #[test]
     fn rejects_unknown_mode() {
         assert_eq!(
-            InputType::try_from("yaml"),
+            "yaml".parse::<InputType>(),
             Err(CoreError::Value("Invalid error mode: yaml".into()))
         );
     }

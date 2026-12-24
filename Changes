@@ -24,6 +24,11 @@ Revision history for Perldantic
       Perldantic::GetJsonSchemaHandler), `json_schema_extra` functions in model_config, and
       pydantic_js_functions / pydantic_js_annotation_functions / a callable
       pydantic_js_extra in core schemas (Perldantic::FFI).
+    - Durations of 2**32 days or more given as integer seconds are an error ("durations may
+      not exceed 999,999,999 days"), as for a number with a fraction; pydantic-core wraps
+      them around, so 86400 * 2**32 seconds were no time at all (docs/DIVERGENCES.md #25).
+    - Perldantic::Duration keeps whole days apart from the rest, so durations of up to
+      999,999,999 days keep their seconds and microseconds exactly, and compare exactly.
 
 0.01  2026-09-24
     - First release: pydantic's data validation for Perl, on a Python-free Rust port of

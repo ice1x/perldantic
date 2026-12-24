@@ -68,7 +68,10 @@ impl BuildValidator for TupleValidator {
 }
 
 impl TupleValidator {
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "upstream's signature, kept to ease porting its changes"
+    )]
     fn validate_tuple_items<I: BorrowInput>(
         &self,
         input: &(impl Input + ?Sized),

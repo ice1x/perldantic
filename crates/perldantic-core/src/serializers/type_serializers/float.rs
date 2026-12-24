@@ -81,7 +81,7 @@ pub fn serialize_f64<S: Serializer>(
 fn extract_f64(value: &Value) -> Option<f64> {
     match value {
         Value::Float(f) => Some(*f),
-        #[allow(clippy::cast_precision_loss)] // as Python's float(int)
+        #[expect(clippy::cast_precision_loss, reason = "as Python's float(int)")]
         Value::Int(i) => Some(*i as f64),
         Value::BigInt(i) => i.to_f64().filter(|f| f.is_finite()),
         Value::Bool(b) => Some(f64::from(u8::from(*b))),

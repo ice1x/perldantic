@@ -246,7 +246,10 @@ pub struct Extra<'a> {
     /// Whether we're in strict or lax mode
     pub strict: Option<bool>,
     /// Whether to ignore, allow, or forbid extra data during model validation
-    #[allow(clippy::struct_field_names)]
+    #[expect(
+        clippy::struct_field_names,
+        reason = "`Extra::extra_behavior` is upstream's name for the setting"
+    )]
     pub extra_behavior: Option<ExtraBehavior>,
     /// Validation-time setting of `from_attributes`
     pub from_attributes: Option<bool>,

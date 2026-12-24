@@ -91,7 +91,7 @@ pub fn host_validate_options(options: &Dict) -> CoreResult<(ValidateOptions, Inp
             (Value::Str(k), Value::Str(s))
                 if k == "input_type" && (s == "perl" || s == "python") =>
             {
-                input_type = InputType::try_from(s.as_str())?;
+                input_type = s.parse::<InputType>()?;
             }
             (Value::Str(k), other) if k == "input_type" => {
                 return Err(CoreError::Value(format!(
@@ -133,9 +133,7 @@ pub fn serialize_options(options: &Dict) -> CoreResult<(SerializeOptions, JsonOp
             "context" => opts.context = optional(value),
             "input_type" => {
                 opts.input_type = match value {
-                    Value::Str(s) if s == "perl" || s == "python" => {
-                        InputType::try_from(s.as_str())?
-                    }
+                    Value::Str(s) if s == "perl" || s == "python" => s.parse::<InputType>()?,
                     other => return Err(wrong_type(key, "'perl' or 'python'", other)),
                 };
             }

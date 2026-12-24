@@ -264,23 +264,29 @@ package Perldantic::Duration {
 
     # Like Python's timedelta(): any of weeks, days, hours, minutes, seconds, milliseconds and
     # microseconds, possibly fractional or negative, normalised to days, seconds, microseconds.
+    # Whole days are counted apart from the rest: 999,999,999 days in microseconds are more
+    # than a number holds exactly.
     sub new ($class, %args) {
-        my $total = 0;
+        my ($days, $micros) = (0, 0);
         for my $unit (sort keys %args) {
             my $per = $MICROS{$unit}
                 // Perldantic::Temporal::_usage("$class->new: unknown unit '$unit'");
             Perldantic::Temporal::_usage("$class->new: $unit must be a number")
                 if !Scalar::Util::looks_like_number($args{$unit});
-            $total += $args{$unit} * $per;
+            my $value = $args{$unit} * $per;
+            if ($per >= 86_400_000_000) {
+                my $in_days = $args{$unit} * ($per / 86_400_000_000);
+                my $whole   = POSIX::floor($in_days);
+                $days += $whole;
+                $value = ($in_days - $whole) * 86_400_000_000;
+            }
+            $micros += $value;
         }
-        return $class->_from_micros(POSIX::floor($total + 0.5));
-    }
-
-    sub _from_micros ($class, $total) {
-        my $days = POSIX::floor($total / 86_400_000_000);
-        my $rest = $total - $days * 86_400_000_000;
+        $micros = POSIX::floor($micros + 0.5);
+        my $carry = POSIX::floor($micros / 86_400_000_000);
+        my $rest  = $micros - $carry * 86_400_000_000;
         return bless {
-            days         => $days,
+            days         => $days + $carry,
             seconds      => int($rest / 1_000_000),
             microseconds => $rest % 1_000_000,
         }, $class;
@@ -296,9 +302,13 @@ package Perldantic::Duration {
 
     sub total_seconds ($self) { $self->_total_micros / 1_000_000 }
 
+    # Normalised fields order like the duration: days first, as seconds and microseconds are
+    # never negative.
     sub _compare ($self, $other) {
         $other = $self->_check_class($other);
-        return $self->_total_micros <=> $other->_total_micros;
+        return $self->{days} <=> $other->{days}
+            || $self->{seconds} <=> $other->{seconds}
+            || $self->{microseconds} <=> $other->{microseconds};
     }
 
     sub _wire_tag ($self) {'$timedelta'}
@@ -310,14 +320,16 @@ package Perldantic::Duration {
 
     # ISO 8601 as the core writes durations (speedate): -P1Y2DT3H4M5.5S
     sub iso ($self) {
-        my $total = $self->_total_micros;
-        my $sign  = $total < 0 ? '-' : '';
-        $total = abs $total;
-        my $day    = int($total / 86_400_000_000);
-        my $rest   = $total - $day * 86_400_000_000;
-        my $second = int($rest / 1_000_000);
-        my $micro  = $rest % 1_000_000;
-        my $iso    = "${sign}P";
+        my ($day, $second, $micro) = @$self{qw(days seconds microseconds)};
+        my $sign = $day < 0 ? '-' : '';
+        if ($sign) {    # the magnitude: -1 day + 1 second is 86399 seconds back
+            my $rest = 86_400_000_000 - ($second * 1_000_000 + $micro);
+            $day    = -$day - 1;
+            $day   += 1, $rest = 0 if $rest == 86_400_000_000;
+            $second = int($rest / 1_000_000);
+            $micro  = $rest % 1_000_000;
+        }
+        my $iso = "${sign}P";
         $iso .= int($day / 365) . 'Y' if int($day / 365);
         $iso .= ($day % 365) . 'D' if $day % 365;
         if ($second || $micro) {
@@ -330,7 +342,7 @@ package Perldantic::Duration {
                 $iso .= 'S';
             }
         }
-        $iso .= 'T0S' if !$total;
+        $iso .= 'T0S' if !$day && !$second && !$micro;
         return $iso;
     }
 

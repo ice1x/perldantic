@@ -150,7 +150,10 @@ fn add_field_to_node(node: &mut LookupTreeNode, info: LookupFieldInfo) {
     node.fields.push(info);
 }
 
-#[allow(clippy::cast_possible_wrap)] // path indices never approach i64::MAX
+#[expect(
+    clippy::cast_possible_wrap,
+    reason = "path indices never approach i64::MAX"
+)]
 fn index_key(item: &PathItem) -> Option<i64> {
     match item {
         PathItem::S(_) => None,
