@@ -6,7 +6,10 @@
 //! validators are ported. Run with `--nocapture` to see the summary.
 
 // The summary on stdout is the point of this runner.
-#![allow(clippy::print_stdout)]
+#![expect(
+    clippy::print_stdout,
+    reason = "the conformance run reports what it checked"
+)]
 
 use std::collections::BTreeMap;
 use std::fs;

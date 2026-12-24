@@ -342,7 +342,6 @@ pub(crate) fn validate_iter_to_vec(
 
 /// Validate items into a set (upstream `validate_iter_to_set`): items must be hashable,
 /// Python-equal items are kept once, and `max_length` applies to the deduplicated items.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn validate_iter_to_set(
     iter: impl Iterator<Item = impl BorrowInput>,
     input: &(impl Input + ?Sized),

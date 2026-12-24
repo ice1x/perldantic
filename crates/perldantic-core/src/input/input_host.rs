@@ -477,12 +477,15 @@ impl<'a, H: HostData> HostSeq<'a, H> {
     }
 
     fn items(self) -> impl Iterator<Item = HostInput<'a, H>> {
-        let (host, node, len, values) = match self {
-            HostSeq::Host(host, node, len) => (host, Some(node), len, [].as_slice()),
-            HostSeq::Value(host, items) => (host, None, 0, items),
+        let (host, array, values) = match self {
+            HostSeq::Host(host, node, len) => (host, Some((node, len)), [].as_slice()),
+            HostSeq::Value(host, items) => (host, None, items),
         };
-        (0..len)
-            .map(move |i| HostInput::new(host, host.array_item(node.expect("a host array"), i)))
+        array
+            .into_iter()
+            .flat_map(move |(node, len)| {
+                (0..len).map(move |i| HostInput::new(host, host.array_item(node, i)))
+            })
             .chain(values.iter().map(move |v| HostInput::borrowed(host, v)))
     }
 }

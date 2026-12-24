@@ -171,8 +171,9 @@ struct GenerateJsonSchema<'o> {
     json_to_defs_refs: HashMap<String, String>,
     definitions: Dict,
     defs_refs: DefsRefs,
-    /// The configs in effect: the one for the whole schema, then those of the models being
-    /// generated.
+    /// The config for the whole schema.
+    config: Dict,
+    /// The configs of the models being generated, innermost last; they replace `config`.
     config_stack: Vec<Dict>,
     /// Definitions that failed to build, with the error to raise if they end up being used.
     core_defs_invalid_for_json_schema: HashMap<String, String>,
@@ -378,7 +379,7 @@ fn sorted_items(items: &[Value]) -> Option<Vec<Value>> {
     let mut sorted = items.to_vec();
     let numeric = |v: &Value| match v {
         Value::Bool(b) => Some(f64::from(u8::from(*b))),
-        #[allow(clippy::cast_precision_loss)]
+        #[expect(clippy::cast_precision_loss, reason = "as Python's float(int)")]
         Value::Int(i) => Some(*i as f64),
         Value::Float(f) => Some(*f),
         _ => None,
@@ -482,16 +483,15 @@ impl<'o> GenerateJsonSchema<'o> {
             json_to_defs_refs: HashMap::new(),
             definitions: Dict::new(),
             defs_refs: DefsRefs::default(),
-            config_stack: vec![config],
+            config,
+            config_stack: Vec::new(),
             core_defs_invalid_for_json_schema: HashMap::new(),
             warnings: Vec::new(),
         }
     }
 
     fn config(&self) -> &Dict {
-        self.config_stack
-            .last()
-            .expect("the stack has a bottom config")
+        self.config_stack.last().unwrap_or(&self.config)
     }
 
     fn mode(&self) -> JsonSchemaMode {

@@ -48,12 +48,6 @@ impl<T> DefinitionRef<T> {
         Weak::as_ptr(&self.value) as usize
     }
 
-    // Read by the definitions serializer (task 00031); only tests use it until then.
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub fn reference(&self) -> &str {
-        &self.reference
-    }
-
     pub fn get_or_init_name(&self, init: impl FnOnce(&T) -> String) -> &str {
         let Some(definition) = self.value.upgrade() else {
             return "...";
@@ -64,8 +58,19 @@ impl<T> DefinitionRef<T> {
         }
     }
 
-    pub fn read<R>(&self, f: impl FnOnce(Option<&T>) -> R) -> R {
-        f(self.value.upgrade().as_ref().and_then(|value| value.get()))
+    /// Read the definition, while validating or serializing. Every definition is there by
+    /// then: `DefinitionsBuilder::finish` refuses a schema with one that was never filled,
+    /// and the top-level validator or serializer owns the definitions for as long as the
+    /// validators and serializers that refer to them.
+    pub fn read_filled<R>(&self, f: impl FnOnce(&T) -> R) -> R {
+        let definitions = self
+            .value
+            .upgrade()
+            .expect("a definition is read after its validator was dropped");
+        let value = definitions
+            .get()
+            .expect("a definition is read before `finish` checked it");
+        f(value)
     }
 }
 
@@ -241,17 +246,28 @@ mod tests {
     fn reference_before_definition_resolves_after_add() {
         let mut builder = DefinitionsBuilder::<String>::new();
         let early = builder.get_definition("Node");
-        early.read(|v| assert_eq!(v, None));
         let added = builder
             .add_definition("Node".into(), "node-validator".into())
             .unwrap();
         assert_eq!(early.id(), added.id());
-        let defs = builder.finish().unwrap();
-        early.read(|v| assert_eq!(v.map(String::as_str), Some("node-validator")));
-        assert_eq!(early.reference(), "Node");
-        drop(defs);
-        // Weak reference: once definitions are gone the value is unreachable.
-        early.read(|v| assert_eq!(v, None));
+        let _defs = builder.finish().unwrap();
+        assert_eq!(early.read_filled(String::clone), "node-validator");
+    }
+
+    #[test]
+    #[should_panic(expected = "a definition is read after its validator was dropped")]
+    fn reading_a_definition_after_its_owner_is_gone_is_a_bug() {
+        let mut builder = DefinitionsBuilder::<i32>::new();
+        let reference = builder.add_definition("A".into(), 1).unwrap();
+        drop(builder.finish().unwrap());
+        reference.read_filled(|_| ());
+    }
+
+    #[test]
+    #[should_panic(expected = "a definition is read before `finish` checked it")]
+    fn reading_a_definition_before_it_is_filled_is_a_bug() {
+        let mut builder = DefinitionsBuilder::<i32>::new();
+        builder.get_definition("A").read_filled(|_| ());
     }
 
     #[test]
@@ -317,7 +333,6 @@ mod tests {
         let added = builder.add_definition("A".into(), 7).unwrap();
         let copy = added.clone();
         assert_eq!(copy.id(), added.id());
-        assert_eq!(copy.reference(), "A");
         let defs = builder.finish().unwrap();
         assert_eq!(format!("{defs:?}"), "[7]");
         assert_eq!(added.get_or_init_name(|v| format!("int{v}")), "int7");

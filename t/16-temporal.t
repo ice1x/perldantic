@@ -43,10 +43,24 @@ subtest 'value classes' => sub {
     is [$p->days, $p->seconds, $p->microseconds], [1, 7199, 5], "timedelta's normalised fields";
     is $p->total_seconds, 93599.000005;
     is Perldantic::Duration->new(seconds => -1)->iso, '-PT1S';
+    is Perldantic::Duration->new(days => -1)->iso, '-P1D';
     is Perldantic::Duration->new(days => 1, seconds => 1)->iso, 'P1DT1S';
     is Perldantic::Duration->new(seconds => 1.5)->iso, 'PT1.5S';
     is Perldantic::Duration->new->iso, 'PT0S';
     ok Perldantic::Duration->new(hours => 1) > Perldantic::Duration->new(minutes => 59);
+
+    # up to timedelta's 999,999,999 days, beyond the microseconds a number holds exactly
+    my $max = Perldantic::Duration->new(days => 999_999_999, seconds => 86_399, microseconds => 999_999);
+    is [$max->days, $max->seconds, $max->microseconds], [999_999_999, 86_399, 999_999], 'the longest duration';
+    is $max->iso, 'P2739726Y9DT23H59M59.999999S';
+    my $min = Perldantic::Duration->new(days => -999_999_999, microseconds => 1);
+    is [$min->days, $min->seconds, $min->microseconds], [-999_999_999, 0, 1];
+    is $min->iso, '-P2739726Y8DT23H59M59.999999S';
+    is Perldantic::Duration->new(weeks => 1.5, days => 1e8)->days, 100_000_010, 'fractions of days';
+    is Perldantic::Duration->new(weeks => 1.5)->seconds, 43_200;
+    ok $max > Perldantic::Duration->new(days => 999_999_999, seconds => 86_399, microseconds => 999_998),
+        'one microsecond apart';
+    ok $min < Perldantic::Duration->new(days => -999_999_999, microseconds => 2);
 };
 
 subtest 'types validate through the core' => sub {
@@ -72,6 +86,14 @@ subtest 'types validate through the core' => sub {
     $e = dies { $v->(Date, '2022-06-08', strict => 1) };
     is $e->errors->[0]{type}, 'date_type', 'strict mode wants date objects';
     is "@{[ $v->(Date, Perldantic::Date->from_iso('2022-06-08'), strict => 1) ]}", '2022-06-08';
+
+    # docs/DIVERGENCES.md #25: 86400 * 2**32 seconds do not wrap to no time at all
+    for my $seconds (86400 * 2**32, 86400 * 2**32 + 5, -86400 * 2**32) {
+        $e = dies { $v->(Duration, $seconds) };
+        isa_ok $e, 'Perldantic::ValidationError';
+        like $e->errors->[0]{msg}, qr/durations may not exceed 999,999,999 days/, "$seconds seconds";
+    }
+    is $v->(Duration, 999_999_999 * 86400)->days, 999_999_999, 'the longest duration';
 };
 
 subtest 'DateTime and Time::Moment objects are accepted' => sub {

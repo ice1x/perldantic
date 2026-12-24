@@ -37,7 +37,10 @@ use shared::{BuildSerializer, CombinedSerializer, to_json_bytes};
 /// Upstream's `exclude_computed_fields` and `polymorphic_serialization` only matter for computed
 /// fields and model subclasses; they come with those.
 #[derive(Debug, Clone, Default)]
-#[allow(clippy::struct_excessive_bools)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "the flags mirror pydantic's serialization keyword arguments"
+)]
 pub struct SerializeOptions {
     /// `to_python` only; `to_json` always serializes in `json` mode.
     pub mode: SerMode,

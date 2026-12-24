@@ -43,7 +43,7 @@ impl From<i64> for LocItem {
 }
 
 impl From<usize> for LocItem {
-    #[allow(clippy::cast_possible_wrap)] // indices never approach i64::MAX
+    #[expect(clippy::cast_possible_wrap, reason = "indices never approach i64::MAX")]
     fn from(u: usize) -> Self {
         Self::I(u as i64)
     }

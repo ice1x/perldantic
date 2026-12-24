@@ -801,7 +801,7 @@ struct MapKeySerializer<'a, W: 'a, F: 'a> {
 }
 
 /// A write the writer refused.
-#[allow(clippy::needless_pass_by_value)] // the shape `map_err` takes
+#[expect(clippy::needless_pass_by_value, reason = "the shape `map_err` takes")]
 fn io_error(error: io::Error) -> PythonSerializerError {
     PythonSerializerError {
         message: error.to_string(),
