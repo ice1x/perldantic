@@ -329,7 +329,7 @@ fn validate_value_is_python_input() {
         panic!("expected an error");
     };
     assert_eq!(e.input_type(), InputType::Python);
-    assert_eq!(InputType::try_from("perl"), Ok(InputType::Perl));
+    assert_eq!("perl".parse::<InputType>(), Ok(InputType::Perl));
     assert_eq!(InputType::Perl.as_str(), "perl");
 }
 
