@@ -16,7 +16,10 @@ use crate::value::{Dict, Value};
 
 /// Settings that apply to a whole serializer.
 #[derive(Debug, Clone, Copy)]
-#[allow(clippy::struct_field_names)]
+#[expect(
+    clippy::struct_field_names,
+    reason = "each field is a mode, and the suffix says so"
+)]
 pub(crate) struct SerializationConfig {
     pub temporal_mode: TemporalMode,
     pub bytes_mode: BytesMode,
@@ -109,22 +112,34 @@ impl From<TimedeltaMode> for TemporalMode {
     }
 }
 
-#[allow(clippy::cast_precision_loss)]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "as Python's float(int): timestamps beyond 2^53 lose precision there too"
+)]
 pub(crate) fn datetime_to_seconds(dt: &DateTime) -> f64 {
     dt.timestamp_tz() as f64 + f64::from(dt.time.microsecond) / 1_000_000.0
 }
 
-#[allow(clippy::cast_precision_loss)]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "as Python's float(int): timestamps beyond 2^53 lose precision there too"
+)]
 pub(crate) fn datetime_to_milliseconds(dt: &DateTime) -> f64 {
     dt.timestamp_tz() as f64 * 1_000.0 + f64::from(dt.time.microsecond) / 1_000.0
 }
 
-#[allow(clippy::cast_precision_loss)]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "as Python's float(int): timestamps beyond 2^53 lose precision there too"
+)]
 pub(crate) fn date_to_seconds(date: Date) -> f64 {
     date.timestamp() as f64
 }
 
-#[allow(clippy::cast_precision_loss)]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "as Python's float(int): timestamps beyond 2^53 lose precision there too"
+)]
 pub(crate) fn date_to_milliseconds(date: Date) -> f64 {
     date.timestamp_ms() as f64
 }
@@ -144,12 +159,18 @@ pub(crate) fn time_to_milliseconds(time: &Time) -> f64 {
 }
 
 /// Upstream `EitherTimedelta::total_seconds`, falling back to floating point on overflow.
-#[allow(clippy::cast_precision_loss)]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "as Python's float(int): timestamps beyond 2^53 lose precision there too"
+)]
 pub(crate) fn timedelta_total_seconds(duration: &Duration) -> f64 {
     temporal::total_micros(duration) as f64 / 1_000_000.0
 }
 
-#[allow(clippy::cast_precision_loss)]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "as Python's float(int): timestamps beyond 2^53 lose precision there too"
+)]
 pub(crate) fn timedelta_total_milliseconds(duration: &Duration) -> f64 {
     temporal::total_micros(duration) as f64 / 1_000.0
 }

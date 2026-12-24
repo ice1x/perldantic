@@ -207,9 +207,9 @@ pub struct FunctionPlainSerializer {
     func: Function,
     name: String,
     return_serializer: Arc<CombinedSerializer>,
-    /// Used when `when_used` says the function does not apply.
-    fallback_serializer: Option<Arc<CombinedSerializer>>,
-    when_used: WhenUsed,
+    /// When the function does not always apply: when it does, and the serializer for the
+    /// values it does not apply to.
+    unless: Option<(WhenUsed, Arc<CombinedSerializer>)>,
     pub(crate) is_field_serializer: bool,
     info_arg: bool,
 }
@@ -228,33 +228,33 @@ impl FunctionPlainSerializer {
             None => AnySerializer::build(schema, config, definitions)?,
         };
         let when_used = WhenUsed::new(&ser_schema, WhenUsed::Always)?;
-        let fallback_serializer = match when_used {
+        let unless = match when_used {
             WhenUsed::Always => None,
-            _ => Some(CombinedSerializer::build(
-                &copy_outer_schema(schema),
-                config,
-                definitions,
-            )?),
+            _ => Some((
+                when_used,
+                CombinedSerializer::build(&copy_outer_schema(schema), config, definitions)?,
+            )),
         };
         Ok(Arc::new(CombinedSerializer::Function(Box::new(Self {
             name: format!("plain_function[{}]", func.name()),
             func,
             return_serializer,
-            fallback_serializer,
-            when_used,
+            unless,
             is_field_serializer,
             info_arg,
         }))))
     }
 
-    /// Call the function when it applies: `(true, output)`, or `(false, value)` otherwise.
+    /// Call the function when it applies.
     fn call(
         &self,
         value: &Value,
         state: &mut SerializationState,
-    ) -> SerResult<Result<(bool, Value), HostError>> {
-        if !self.when_used.should_use(value, &state.extra) {
-            return Ok(Ok((false, value.clone())));
+    ) -> SerResult<Result<Called<'_>, HostError>> {
+        if let Some((when_used, fallback)) = &self.unless
+            && !when_used.should_use(value, &state.extra)
+        {
+            return Ok(Ok(Called::Skipped(fallback, value.clone())));
         }
         let (model, info) = match call_args(state, self.is_field_serializer, self.info_arg, "plain")
         {
@@ -268,13 +268,7 @@ impl FunctionPlainSerializer {
                 model,
                 info,
             })
-            .map(|v| (true, v)))
-    }
-
-    fn fallback(&self) -> &CombinedSerializer {
-        self.fallback_serializer
-            .as_deref()
-            .expect("a fallback serializer exists unless when_used is always")
+            .map(Called::Output))
     }
 }
 
@@ -323,9 +317,9 @@ impl FunctionWrapSerializer {
         &self,
         value: &Value,
         state: &mut SerializationState,
-    ) -> SerResult<Result<(bool, Value), HostError>> {
+    ) -> SerResult<Result<Called<'_>, HostError>> {
         if !self.when_used.should_use(value, &state.extra) {
-            return Ok(Ok((false, value.clone())));
+            return Ok(Ok(Called::Skipped(&self.serializer, value.clone())));
         }
         let (model, info) = match call_args(state, self.is_field_serializer, self.info_arg, "wrap")
         {
@@ -344,12 +338,16 @@ impl FunctionWrapSerializer {
             info,
         });
         state.warnings.absorb(handler.state.warnings);
-        Ok(result.map(|v| (true, v)))
+        Ok(result.map(Called::Output))
     }
+}
 
-    fn fallback(&self) -> &CombinedSerializer {
-        &self.serializer
-    }
+/// What a function serializer's `call` did with a value.
+enum Called<'s> {
+    /// The function applied: its output, for the return serializer.
+    Output(Value),
+    /// The function did not apply: the value, and the serializer that takes it instead.
+    Skipped(&'s CombinedSerializer, Value),
 }
 
 /// Port of upstream `SerializationCallable`, the wrap serializer's `handler`.
@@ -369,7 +367,11 @@ impl SerializerHandler for SerializationCallable<'_> {
                 let filter = match &key {
                     Value::Int(i) if *i >= 0 =>
                     {
-                        #[allow(clippy::cast_sign_loss, clippy::cast_possible_truncation)]
+                        #[expect(
+                            clippy::cast_sign_loss,
+                            clippy::cast_possible_truncation,
+                            reason = "the match guard admits only non-negative indices"
+                        )]
                         self.filter.index_filter(*i as usize, state, None)
                     }
                     Value::Str(_) | Value::Int(_) | Value::BigInt(_) => {
@@ -401,8 +403,10 @@ macro_rules! function_type_serializer {
             fn to_python(&self, value: &Value, state: &mut SerializationState) -> SerResult<Value> {
                 let (ret_serializer, v, include_exclude) = match self.call(value, state)? {
                     // the function did the filtering: none for the return serializer
-                    Ok((true, v)) => (&*self.return_serializer, v, IncludeExclude::empty()),
-                    Ok((false, v)) => (self.fallback(), v, state.include_exclude.clone()),
+                    Ok(Called::Output(v)) => (&*self.return_serializer, v, IncludeExclude::empty()),
+                    Ok(Called::Skipped(fallback, v)) => {
+                        (fallback, v, state.include_exclude.clone())
+                    }
                     Err(err) => {
                         on_error(err, self.func.name(), state)?;
                         return infer_to_python(value, state);
@@ -418,8 +422,10 @@ macro_rules! function_type_serializer {
                 state: &mut SerializationState,
             ) -> SerResult<Cow<'a, str>> {
                 let (ret_serializer, v, include_exclude) = match self.call(key, state)? {
-                    Ok((true, v)) => (&*self.return_serializer, v, IncludeExclude::empty()),
-                    Ok((false, v)) => (self.fallback(), v, state.include_exclude.clone()),
+                    Ok(Called::Output(v)) => (&*self.return_serializer, v, IncludeExclude::empty()),
+                    Ok(Called::Skipped(fallback, v)) => {
+                        (fallback, v, state.include_exclude.clone())
+                    }
                     Err(err) => {
                         on_error(err, self.func.name(), state)?;
                         return infer_json_key(key, state);
@@ -439,8 +445,10 @@ macro_rules! function_type_serializer {
             ) -> Result<S::Ok, S::Error> {
                 let called = self.call(value, state).map_err(|e| py_err_se_err(&e))?;
                 let (ret_serializer, v, include_exclude) = match called {
-                    Ok((true, v)) => (&*self.return_serializer, v, IncludeExclude::empty()),
-                    Ok((false, v)) => (self.fallback(), v, state.include_exclude.clone()),
+                    Ok(Called::Output(v)) => (&*self.return_serializer, v, IncludeExclude::empty()),
+                    Ok(Called::Skipped(fallback, v)) => {
+                        (fallback, v, state.include_exclude.clone())
+                    }
                     Err(err) => {
                         on_error(err, self.func.name(), state).map_err(|e| py_err_se_err(&e))?;
                         return infer_serialize(value, serializer, state);
@@ -464,9 +472,9 @@ macro_rules! function_type_serializer {
 
 impl FunctionPlainSerializer {
     fn fallback_retry_with_lax_check(&self) -> bool {
-        self.fallback_serializer
+        self.unless
             .as_ref()
-            .is_some_and(|f| f.retry_with_lax_check())
+            .is_some_and(|(_, fallback)| fallback.retry_with_lax_check())
     }
 }
 

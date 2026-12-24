@@ -116,13 +116,11 @@ impl Validator for StrConstrainedValidator {
             ));
         }
 
-        let str_len: Option<usize> = if self.min_length.is_some() | self.max_length.is_some() {
-            Some(str.chars().count())
-        } else {
-            None
-        };
+        // counted once, and only when a length constraint needs it
+        let str_len = std::cell::OnceCell::new();
+        let str_len = || *str_len.get_or_init(|| str.chars().count());
         if let Some(min_length) = self.min_length
-            && str_len.unwrap() < min_length
+            && str_len() < min_length
         {
             return Err(ValError::new(
                 ErrorType::StringTooShort {
@@ -133,7 +131,7 @@ impl Validator for StrConstrainedValidator {
             ));
         }
         if let Some(max_length) = self.max_length
-            && str_len.unwrap() > max_length
+            && str_len() > max_length
         {
             return Err(ValError::new(
                 ErrorType::StringTooLong {

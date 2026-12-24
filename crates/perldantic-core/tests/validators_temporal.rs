@@ -1,5 +1,6 @@
 //! `date`, `time`, `datetime` and `timedelta` beyond the recorded cases: the documented
-//! divergence for `now_op` and the Python forms of temporal values in errors.
+//! divergences for `now_op` and for durations of too many days, and the Python forms of
+//! temporal values in errors.
 
 use perldantic_core::{
     ErrorsOptions, SchemaValidator, ValidateError, ValidateOptions, Value, speedate,
@@ -131,5 +132,41 @@ fn datetimes_against_now_and_a_fixed_offset() {
     assert_eq!(
         error_type(validate(offset, &j(r#""2022-01-01T00:00:00Z""#))),
         "timezone_offset"
+    );
+}
+
+#[test]
+fn durations_of_too_many_days_are_errors_whatever_the_input_type() {
+    // docs/DIVERGENCES.md #25: upstream wraps the day count of an integer around 2^32, so
+    // 86400 * 2^32 seconds become timedelta(0); a float of the same value is an error
+    let too_long = 86_400_i64 << 32;
+    for input in [
+        Value::Int(too_long),
+        Value::Int(too_long + 5),
+        Value::Int(-too_long),
+        j(&too_long.to_string()),
+        Value::Float(86_400.0 * 2f64.powi(32)),
+    ] {
+        let Err(ValidateError::Validation(e)) = validate(r#"{"type": "timedelta"}"#, &input) else {
+            panic!("expected a validation error for {input:?}");
+        };
+        let error = &e.errors(&ErrorsOptions::default())[0];
+        assert_eq!(error.type_, "time_delta_parsing");
+        assert_eq!(
+            error.msg,
+            "Input should be a valid timedelta, durations may not exceed 999,999,999 days"
+        );
+    }
+    // the largest duration still validates
+    let Value::TimeDelta(d) = validate(
+        r#"{"type": "timedelta"}"#,
+        &Value::Int(999_999_999 * 86_400),
+    )
+    .unwrap() else {
+        panic!("expected a timedelta");
+    };
+    assert_eq!(
+        Value::TimeDelta(d).repr(),
+        "datetime.timedelta(days=999999999)"
     );
 }

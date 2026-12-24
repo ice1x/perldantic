@@ -230,8 +230,7 @@ macro_rules! error_types {
 
         /// Context-free instances of every error type without fields.
         pub struct ErrorTypeDefaults {}
-        // Constants keep the variant names so they are easy to find.
-        #[allow(dead_code, non_upper_case_globals)]
+        #[expect(non_upper_case_globals, reason = "constants keep the variant names so they are easy to find")]
         impl ErrorTypeDefaults {
             $(
                 basic_error_default!($item, $($key),*);
@@ -636,7 +635,10 @@ impl ErrorType {
     }
 
     pub fn message_template_python(&self) -> &'static str {
-        #[allow(clippy::match_same_arms)] // much nicer to have the messages explicitly listed
+        #[expect(
+            clippy::match_same_arms,
+            reason = "much nicer to have the messages explicitly listed"
+        )]
         match self {
             Self::NoSuchAttribute { .. } => "Object has no attribute '{attribute}'",
             Self::JsonInvalid { .. } => "Invalid JSON: {error}",

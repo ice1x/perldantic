@@ -254,9 +254,15 @@ impl PathItem {
     fn dict_get<'a>(&self, dict: &'a Dict) -> Option<&'a Value> {
         let key = match self {
             Self::S(key) => return dict.get_str(&key.0),
-            #[allow(clippy::cast_possible_wrap)] // path indices never approach i64::MAX
+            #[expect(
+                clippy::cast_possible_wrap,
+                reason = "path indices never approach i64::MAX"
+            )]
             Self::Pos(i) => Value::Int(*i as i64),
-            #[allow(clippy::cast_possible_wrap)]
+            #[expect(
+                clippy::cast_possible_wrap,
+                reason = "path indices never approach i64::MAX"
+            )]
             Self::Neg(i) => Value::Int(-(*i as i64)),
         };
         dict.iter().find(|(k, _)| k.py_eq(&key)).map(|(_, v)| v)
@@ -287,7 +293,10 @@ impl PathItem {
         match self {
             Self::S(PathItemString(key)) => LocItem::from(key.clone()),
             Self::Pos(index) => LocItem::from(*index),
-            #[allow(clippy::cast_possible_wrap)] // path indices never approach i64::MAX
+            #[expect(
+                clippy::cast_possible_wrap,
+                reason = "path indices never approach i64::MAX"
+            )]
             Self::Neg(index) => LocItem::from(-(*index as i64)),
         }
     }
@@ -308,7 +317,6 @@ impl PathItem {
 
 /// The paths a field is looked up by: its name, and its aliases if any.
 #[derive(Debug)]
-#[allow(clippy::struct_field_names)]
 pub struct LookupPathCollection {
     pub by_name: LookupPath,
     pub by_alias: Vec<LookupPath>,

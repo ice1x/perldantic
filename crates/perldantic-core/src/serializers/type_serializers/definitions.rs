@@ -69,12 +69,9 @@ impl BuildSerializer for DefinitionRefSerializer {
     }
 }
 
-const FILLED: &str = "definitions are filled before serialization";
-
 impl TypeSerializer for DefinitionRefSerializer {
     fn to_python(&self, value: &Value, state: &mut SerializationState) -> SerResult<Value> {
-        self.definition.read(|comb_serializer| {
-            let comb_serializer = comb_serializer.expect(FILLED);
+        self.definition.read_filled(|comb_serializer| {
             let mut guard = state.recursion_guard(value, self.definition.id())?;
             comb_serializer.to_python_no_infer(value, guard.state())
         })
@@ -86,7 +83,7 @@ impl TypeSerializer for DefinitionRefSerializer {
         state: &mut SerializationState,
     ) -> SerResult<Cow<'a, str>> {
         self.definition
-            .read(|s| s.expect(FILLED).json_key_no_infer(key, state))
+            .read_filled(|s| s.json_key_no_infer(key, state))
     }
 
     fn serde_serialize<S: serde::ser::Serializer>(
@@ -95,8 +92,7 @@ impl TypeSerializer for DefinitionRefSerializer {
         serializer: S,
         state: &mut SerializationState,
     ) -> Result<S::Ok, S::Error> {
-        self.definition.read(|comb_serializer| {
-            let comb_serializer = comb_serializer.expect(FILLED);
+        self.definition.read_filled(|comb_serializer| {
             let mut guard = state
                 .recursion_guard(value, self.definition.id())
                 .map_err(|e| py_err_se_err(&e))?;
@@ -110,10 +106,7 @@ impl TypeSerializer for DefinitionRefSerializer {
 
     fn retry_with_lax_check(&self) -> bool {
         *self.retry_with_lax_check.get_or_init(
-            || {
-                self.definition
-                    .read(|s| s.expect(FILLED).retry_with_lax_check())
-            },
+            || self.definition.read_filled(|s| s.retry_with_lax_check()),
             &false,
         )
     }
