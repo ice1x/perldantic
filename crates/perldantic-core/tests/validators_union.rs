@@ -183,6 +183,18 @@ fn single_choice_collapses_unless_disabled() {
 
 #[test]
 fn union_schema_errors() {
+    // docs/DIVERGENCES.md #26: upstream takes any `auto_collapse` that is no bool for true
+    for value in [r#""no""#, "0"] {
+        assert_eq!(
+            build_error(&format!(
+                r#"{{"type": "union", "choices": [{{"type": "int"}}], "auto_collapse": {value}}}"#
+            )),
+            format!(
+                "Error building \"union\" validator:\n  TypeError: '{}' object is not an instance of 'bool'",
+                if value == "0" { "int" } else { "str" }
+            )
+        );
+    }
     assert_eq!(
         build_error(r#"{"type": "union", "choices": []}"#),
         "Error building \"union\" validator:\n  SchemaError: One or more union choices required"

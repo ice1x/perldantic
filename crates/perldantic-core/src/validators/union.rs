@@ -76,13 +76,15 @@ impl BuildValidator for UnionValidator {
             })
             .collect::<CoreResult<_>>()?;
 
-        let auto_collapse = || schema.get_as_req("auto_collapse").unwrap_or(true);
+        // Upstream reads it with `get_as_req(...).unwrap_or(true)`, which takes a value of the
+        // wrong type for true; it is a schema error here (docs/DIVERGENCES.md #26).
+        let auto_collapse = schema.get_as::<bool>("auto_collapse")?.unwrap_or(true);
         let mode = schema
             .get_as::<String>("mode")?
             .map_or(Ok(UnionMode::Smart), |mode| UnionMode::from_str(&mode))?;
         match choices.len() {
             0 => schema_err!("One or more union choices required"),
-            1 if auto_collapse() => Ok(choices.into_iter().next().unwrap().0),
+            1 if auto_collapse => Ok(choices.into_iter().next().unwrap().0),
             _ => {
                 let descr = choices
                     .iter()
