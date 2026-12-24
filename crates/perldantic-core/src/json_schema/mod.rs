@@ -513,9 +513,8 @@ impl<'o> GenerateJsonSchema<'o> {
         // "Unpack" the ref if it is the only reference and there are no sibling keys; upstream
         // loops, but its loop always stops after the first level
         if let Some(Value::Str(json_ref)) = json_schema.get_str("$ref") {
-            let json_ref = json_ref.clone();
-            let ref_json_schema = self.get_schema_from_definitions(&json_ref)?;
-            if json_ref_counts.get(&json_ref) == Some(&1)
+            let ref_json_schema = self.get_schema_from_definitions(json_ref)?;
+            if json_ref_counts.get(json_ref) == Some(&1)
                 && json_schema.len() == 1
                 && let Some(ref_json_schema) = ref_json_schema
             {
@@ -1363,8 +1362,7 @@ impl<'o> GenerateJsonSchema<'o> {
     /// `RuntimeError` for a reference whose definition does not exist yet.
     fn resolve_ref_schema(&self, mut json_schema: Dict) -> JsResult<Result<Dict, String>> {
         while let Some(Value::Str(json_ref)) = json_schema.get_str("$ref") {
-            let json_ref = json_ref.clone();
-            match self.get_schema_from_definitions(&json_ref)? {
+            match self.get_schema_from_definitions(json_ref)? {
                 Some(schema) => json_schema = schema,
                 None => {
                     return Ok(Err(format!(
@@ -1758,7 +1756,7 @@ impl<'o> GenerateJsonSchema<'o> {
         let Some(Value::Str(json_ref)) = json_schema.get_str("$ref") else {
             return Ok(json_schema);
         };
-        let Some(referenced) = self.get_schema_from_definitions(&json_ref.clone())? else {
+        let Some(referenced) = self.get_schema_from_definitions(json_ref)? else {
             // This can happen when building schemas for models with not-yet-defined references
             return Ok(json_schema);
         };
