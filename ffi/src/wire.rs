@@ -44,21 +44,21 @@ fn untag(value: Value) -> CoreResult<Value> {
     Ok(match value {
         Value::List(items) => Value::List(untag_all(items)?),
         Value::Dict(dict) => {
-            let tag = match dict.iter().next() {
-                Some((Value::Str(key), _)) if dict.len() == 1 => {
-                    key.strip_prefix('$').map(str::to_owned)
+            // a dict of a single `$tag` key is a tagged value
+            let mut entries = dict.into_iter();
+            match (entries.next(), entries.next()) {
+                (Some((Value::Str(key), payload)), None) if key.starts_with('$') => {
+                    return decode_tag(&key[1..], payload);
                 }
-                _ => None,
-            };
-            if let Some(tag) = tag {
-                let (_, payload) = dict.into_iter().next().expect("one entry");
-                return decode_tag(&tag, payload);
+                (first, second) => Value::Dict(
+                    first
+                        .into_iter()
+                        .chain(second)
+                        .chain(entries)
+                        .map(|(k, v)| Ok((k, untag(v)?)))
+                        .collect::<CoreResult<Dict>>()?,
+                ),
             }
-            Value::Dict(
-                dict.into_iter()
-                    .map(|(k, v)| Ok((k, untag(v)?)))
-                    .collect::<CoreResult<Dict>>()?,
-            )
         }
         other => other,
     })
@@ -109,11 +109,12 @@ fn decode_tag(tag: &str, payload: Value) -> CoreResult<Value> {
                 pairs
                     .into_iter()
                     .map(|pair| match pair {
-                        Value::List(mut kv) if kv.len() == 2 => {
-                            let value = kv.pop().expect("two items");
-                            let key = kv.pop().expect("two items");
-                            Ok((key, value))
-                        }
+                        Value::List(kv) => match <[Value; 2]>::try_from(kv) {
+                            Ok([key, value]) => Ok((key, value)),
+                            Err(kv) => {
+                                Err(invalid("$dict takes a list of pairs", &Value::List(kv)))
+                            }
+                        },
                         other => Err(invalid("$dict takes a list of pairs", &other)),
                     })
                     .collect::<CoreResult<Dict>>()?,
@@ -903,6 +904,15 @@ mod tests {
                 "$model `extra` takes an object or null, got 1",
             ),
             (r#"{"$dict": 1}"#, "$dict takes a list of pairs, got 1"),
+            (
+                r#"{"$dict": [[1]]}"#,
+                "$dict takes a list of pairs, got [1]",
+            ),
+            (
+                r#"{"$dict": [[1, 2, 3]]}"#,
+                "$dict takes a list of pairs, got [1, 2, 3]",
+            ),
+            (r#"{"$": 1}"#, "unknown tag `$`"),
             (r#"{"$set": 1}"#, "$set takes a list, got 1"),
             (r#"{"a": {"$bytes": 1}}"#, "$bytes takes base64, got 1"),
             (r#"[{"$bytes": 1}]"#, "$bytes takes base64, got 1"),
@@ -913,6 +923,25 @@ mod tests {
                 "{json}"
             );
         }
+    }
+
+    #[test]
+    fn only_a_single_dollar_key_is_a_tag() {
+        for json in [
+            "{}",
+            r#"{"a": 1}"#,
+            r#"{"$bytes": "", "b": 2}"#,
+            r#"{"b": 2, "$bytes": ""}"#,
+        ] {
+            assert!(matches!(decode(json).unwrap(), Value::Dict(_)), "{json}");
+        }
+        assert_eq!(
+            decode(r#"{"$bytes": "", "b": {"$bigint": "1"}}"#)
+                .unwrap()
+                .repr(),
+            "{'$bytes': '', 'b': 1}",
+            "values of plain dicts are decoded"
+        );
     }
 
     #[test]

@@ -29,6 +29,8 @@ Revision history for Perldantic
       them around, so 86400 * 2**32 seconds were no time at all (docs/DIVERGENCES.md #25).
     - Perldantic::Duration keeps whole days apart from the rest, so durations of up to
       999,999,999 days keep their seconds and microseconds exactly, and compare exactly.
+    - A union schema's `auto_collapse` that is no boolean is a schema error; pydantic-core
+      takes any such value, even "no" or 0, for true (docs/DIVERGENCES.md #26).
 
 0.01  2026-09-24
     - First release: pydantic's data validation for Perl, on a Python-free Rust port of
