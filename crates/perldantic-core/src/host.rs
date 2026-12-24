@@ -146,7 +146,10 @@ pub struct ValidationInfo {
 
 /// What upstream passes to serializer functions that take `info` (`SerializationInfo`).
 #[derive(Debug, Clone, PartialEq)]
-#[allow(clippy::struct_excessive_bools)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "the flags mirror pydantic's SerializationInfo attributes"
+)]
 pub struct SerializationInfo {
     pub include: Option<Value>,
     pub exclude: Option<Value>,

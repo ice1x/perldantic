@@ -186,7 +186,11 @@ pub fn int_as_time(
     })
 }
 
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "the fraction of a second is below 1e6 microseconds and not negative"
+)]
 pub fn float_as_time(input: impl ToErrorValue, timestamp: f64) -> ValResult<Time> {
     nan_check!(input, timestamp, TimeParsing);
     let microseconds = timestamp.fract().abs() * 1_000_000.0;
@@ -219,19 +223,21 @@ pub fn bytes_as_timedelta(
     .map_err(|err| map_timedelta_err(input, &err))
 }
 
-#[allow(clippy::cast_possible_truncation)]
 pub fn int_as_duration(input: impl ToErrorValue, total_seconds: i64) -> ValResult<Duration> {
     let positive = total_seconds >= 0;
     let total_seconds = total_seconds.unsigned_abs();
-    let days = (total_seconds / 86400) as u32;
-    let seconds = (total_seconds % 86400) as u32;
+    // Upstream casts the day count with `as u32`, which wraps 2^32 days to none at all; a
+    // count beyond u32 saturates here instead, so speedate refuses it as it refuses a float
+    // of the same value (docs/DIVERGENCES.md #25).
+    let days = u32::try_from(total_seconds / 86400).unwrap_or(u32::MAX);
+    let seconds = u32::try_from(total_seconds % 86400).expect("less than a day of seconds");
     Duration::new(positive, days, seconds, 0).map_err(|err| map_timedelta_err(input, &err))
 }
 
-#[allow(
+#[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::cast_precision_loss
+    reason = "checked against speedate limits after the cast, as upstream does"
 )]
 pub fn float_as_duration(input: impl ToErrorValue, total_seconds: f64) -> ValResult<Duration> {
     nan_check!(input, total_seconds, TimeDeltaParsing);

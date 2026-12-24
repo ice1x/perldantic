@@ -179,7 +179,10 @@ impl ContainsRecursionState for SerializationState {
 
 /// Options of one serialization call that stay the same throughout it.
 #[derive(Debug, Clone)]
-#[allow(clippy::struct_excessive_bools)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "the flags mirror upstream's serialization options"
+)]
 pub(crate) struct Extra {
     pub mode: SerMode,
     pub by_alias: Option<bool>,

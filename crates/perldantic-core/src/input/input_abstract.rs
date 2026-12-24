@@ -161,8 +161,7 @@ pub trait Input: fmt::Debug {
 
     /// `validate_tuple` for input of `input_type`: Perl has no tuples, so a Perl array is an
     /// exact tuple even in strict mode.
-    fn validate_tuple_as(&self, strict: bool, input_type: InputType) -> ValMatch<Self::Tuple<'_>> {
-        let _ = input_type;
+    fn validate_tuple_as(&self, strict: bool, _input_type: InputType) -> ValMatch<Self::Tuple<'_>> {
         self.validate_tuple(strict)
     }
 
@@ -220,7 +219,10 @@ pub trait ValidatedDict {
 
 /// A sequence accepted by list validation.
 // `len` is `None` for inputs of unknown length, so an `is_empty` would be misleading.
-#[allow(clippy::len_without_is_empty)]
+#[expect(
+    clippy::len_without_is_empty,
+    reason = "len is None for inputs of unknown length, so is_empty has no answer"
+)]
 pub trait ValidatedList {
     type Item: BorrowInput;
     fn len(&self) -> Option<usize>;
@@ -228,7 +230,10 @@ pub trait ValidatedList {
 }
 
 /// A sequence accepted by tuple validation.
-#[allow(clippy::len_without_is_empty)]
+#[expect(
+    clippy::len_without_is_empty,
+    reason = "len is None for inputs of unknown length, so is_empty has no answer"
+)]
 pub trait ValidatedTuple {
     type Item: BorrowInput;
     fn len(&self) -> Option<usize>;

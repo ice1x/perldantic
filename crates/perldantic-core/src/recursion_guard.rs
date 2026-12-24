@@ -111,8 +111,10 @@ impl RecursionState {
 const ARRAY_SIZE: usize = 16;
 
 /// A small inline stack that spills into a hash set when it grows.
-// The large inline variant is intentional: shallow recursion never allocates.
-#[allow(clippy::large_enum_variant)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "the inline array is intentional: shallow recursion never allocates"
+)]
 #[derive(Debug, Clone)]
 enum RecursionStack {
     Array {
